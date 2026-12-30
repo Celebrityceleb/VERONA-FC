@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0B1729">
+<title>Management Area | Verona FC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/management.css">
+</head>
+<body class="management-body">
+<div class="management-app">
+<aside class="management-sidebar" id="managementSidebar">
+<a class="management-brand" href="index.html"><img src="assets/verona-fc-crest.png" alt="Verona FC crest"><span><strong>VERONA <b>FC</b></strong><small>CLUB MANAGEMENT</small></span></a>
+<div class="sidebar-role"><span class="role-avatar">D</span><span><b>Director's Office</b><small>HEAD ADMINISTRATOR</small></span></div>
+<div class="sidebar-label">CLUB WORKSPACE</div>
+<nav class="management-nav" id="managementNav">
+<button class="active" data-page="dashboard"><i>⌂</i>Dashboard</button>
+<div class="nav-divider">SQUAD & PEOPLE</div>
+<button data-page="players"><i>♙</i>Player Management</button>
+<button data-page="coaches"><i>♟</i>Coach Management</button>
+<button data-page="squad"><i>♧</i>Squad Management</button>
+<div class="nav-divider">FOOTBALL OPERATIONS</div>
+<button data-page="fixtures"><i>▦</i>Fixtures & Results</button>
+<button data-page="match"><i>◉</i>Match Centre</button>
+<button data-page="performance"><i>↗</i>Player Performance</button>
+<button data-page="statistics"><i>▥</i>Club Statistics</button>
+<button data-page="time"><i>◷</i>Time Management</button>
+<div class="nav-divider">CLUB & WEBSITE</div>
+<button data-page="gallery"><i>▧</i>Gallery Management</button>
+<button data-page="announcements"><i>▤</i>Announcements</button>
+<button data-page="settings"><i>⚙</i>Club Settings</button>
+<button data-page="activity"><i>☷</i>Activity Logs</button>
+</nav>
+<div class="sidebar-bottom"><a href="index.html">↗ View public website</a><span>VERONA FC · MANAGEMENT</span></div>
+</aside>
+<div class="management-main">
+<header class="management-topbar"><button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle menu">☰</button><div class="topbar-crumb"><span>VERONA FC</span><b>/</b><strong id="breadcrumbTitle">Dashboard</strong></div><div class="topbar-right"><span class="preview-pill"><i></i> FRONTEND PREVIEW</span><div class="topbar-user"><span class="top-avatar">D</span><span><b>Director</b><small>Head Administrator</small></span></div></div></header>
+<main class="management-content" id="managementContent">
+<div class="welcome-heading"><div><p class="management-eyebrow">CLUB OVERVIEW <span>•</span> DIRECTOR'S OFFICE</p><h1>Good evening, <em>Director.</em></h1><p class="welcome-sub">Here is the current picture of Verona FC. Club records will appear here as they are added.</p></div><div class="date-chip" id="todayDate">CLUB DASHBOARD</div></div>
+<div class="preview-notice"><span>i</span><div><b>Management workspace preview</b><p>This is the first frontend build. Buttons and sections are being laid out now; account security, saved records and live updates will be connected during the backend stage.</p></div></div>
+<section class="overview-grid">
+<article class="overview-card"><div class="overview-card-top"><span>REGISTERED PLAYERS</span><i>♙</i></div><strong>—</strong><small>Player profiles not added</small></article>
+<article class="overview-card"><div class="overview-card-top"><span>COACHING STAFF</span><i>♟</i></div><strong>—</strong><small>Coach profiles not added</small></article>
+<article class="overview-card"><div class="overview-card-top"><span>UPCOMING MATCHES</span><i>▦</i></div><strong>—</strong><small>No fixtures published</small></article>
+<article class="overview-card"><div class="overview-card-top"><span>MATCHES PLAYED</span><i>◉</i></div><strong>—</strong><small>No match records yet</small></article>
+</section>
+<section class="dashboard-columns">
+<div class="management-panel"><div class="panel-heading"><div><span class="panel-kicker">CLUB OPERATIONS</span><h2>Quick access</h2></div><span class="panel-note">DIRECTOR TOOLS</span></div><div class="quick-grid">
+<button data-page="players"><span class="quick-icon">♙</span><b>Add a player</b><small>Create a player profile</small><i>↗</i></button>
+<button data-page="coaches"><span class="quick-icon">♟</span><b>Add a coach</b><small>Manage coaching staff</small><i>↗</i></button>
+<button data-page="fixtures"><span class="quick-icon">▦</span><b>Publish a fixture</b><small>Schedule the next match</small><i>↗</i></button>
+<button data-page="squad"><span class="quick-icon">♧</span><b>Set a lineup</b><small>Arrange the match squad</small><i>↗</i></button>
+<button data-page="gallery"><span class="quick-icon">▧</span><b>Upload photos</b><small>Update the club gallery</small><i>↗</i></button>
+<button data-page="announcements"><span class="quick-icon">▤</span><b>Post an announcement</b><small>Share a club notice</small><i>↗</i></button>
+</div></div>
+<div class="management-panel activity-preview"><div class="panel-heading"><div><span class="panel-kicker">CLUB RECORD</span><h2>Recent activity</h2></div><button class="plain-action" data-page="activity">View logs ↗</button></div><div class="empty-activity"><span>☷</span><b>No activity recorded yet</b><p>Actions performed in the management area will be listed here once records are connected.</p></div></div>
+</section>
+<section class="management-panel module-overview"><div class="panel-heading"><div><span class="panel-kicker">ALL MANAGEMENT AREAS</span><h2>Club workspace</h2></div></div><div class="module-grid">
+<button data-page="players"><b>Player Management</b><small>Profiles, squad numbers, positions and accounts</small><span>↗</span></button>
+<button data-page="coaches"><b>Coach Management</b><small>Coaching staff, responsibilities and access</small><span>↗</span></button>
+<button data-page="squad"><b>Squad Management</b><small>Squad organisation, formations and lineups</small><span>↗</span></button>
+<button data-page="fixtures"><b>Fixtures & Results</b><small>Upcoming matches, completed matches and scores</small><span>↗</span></button>
+<button data-page="match"><b>Match Centre</b><small>Live match events, goals and substitutions</small><span>↗</span></button>
+<button data-page="performance"><b>Player Performance</b><small>Appearances, goals, assists and ratings</small><span>↗</span></button>
+<button data-page="statistics"><b>Club Statistics</b><small>Team form, goals, results and clean sheets</small><span>↗</span></button>
+<button data-page="time"><b>Time Management</b><small>Live match recording and event countdowns</small><span>↗</span></button>
+<button data-page="gallery"><b>Gallery Management</b><small>Club photographs and public gallery</small><span>↗</span></button>
+<button data-page="announcements"><b>Announcements</b><small>Club notices and member communication</small><span>↗</span></button>
+<button data-page="settings"><b>Club Settings</b><small>Club details and management permissions</small><span>↗</span></button>
+<button data-page="activity"><b>Activity Logs</b><small>Administrative actions and change history</small><span>↗</span></button>
+</div></section>
+</main>
+<footer class="management-footer"><span>VERONA FC · DIRECTOR'S OFFICE</span><a href="index.html">OPEN PUBLIC WEBSITE ↗</a></footer>
+</div></div>
+<script src="js/management.js"></script>
+</body></html>
