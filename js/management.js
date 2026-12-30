@@ -1,36 +1,455 @@
 (() => {
 "use strict";
-const KEY="verona_fc_management_preview_v1";
-const empty={players:[],coaches:[],fixtures:[],lineup:{formation:"4-3-3",starters:[],substitutes:[]}};
-const load=()=>{try{return {...empty,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch{return {...empty}}};
-let db=load(),editing=null;
-const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const navTitles={dashboard:"Dashboard",players:"Player Management",coaches:"Coach Management",squad:"Squad Management",fixtures:"Fixtures & Results",match:"Match Centre",performance:"Player Performance",statistics:"Club Statistics",time:"Time Management",gallery:"Gallery Management",announcements:"Announcements",settings:"Club Settings",activity:"Activity Logs"};
-function toast(msg){const n=document.createElement("div");n.className="toast-note";n.textContent=msg;document.body.appendChild(n);setTimeout(()=>n.remove(),2600)}
-function showDashboard(){ $("moduleWorkspace").hidden=true;document.querySelectorAll(".management-content> :not(#moduleWorkspace)").forEach(x=>x.hidden=false);$("breadcrumbTitle").textContent="Dashboard";document.querySelectorAll(".management-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="dashboard"));window.scrollTo({top:0,behavior:"smooth"});updateDashboard()}
-function go(page){if(!navTitles[page])return;if(page==="dashboard"){showDashboard();return}document.querySelectorAll(".management-content> :not(#moduleWorkspace)").forEach(x=>x.hidden=true);$("moduleWorkspace").hidden=false;document.querySelectorAll(".management-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("breadcrumbTitle").textContent=navTitles[page];render(page);document.getElementById("managementSidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"})}
-function shell(page,desc,action){return '<button class="module-back" data-go="dashboard">← BACK TO DASHBOARD</button><div class="welcome-heading"><div><p class="management-eyebrow">DIRECTOR\'S OFFICE · CLUB MANAGEMENT</p><h1>'+navTitles[page]+'</h1><p class="welcome-sub">'+desc+'</p></div></div><div class="module-toolbar"><div><h2>Club records</h2><p>Manage and review information held in this browser preview.</p></div>'+(action?'<button class="module-action" data-action="'+action+'">＋ '+(action==="player-form"?"ADD PLAYER":action==="coach-form"?"ADD COACH":action==="fixture-form"?"ADD FIXTURE":action.toUpperCase())+'</button>':"")+'</div>'}
-function formField(label,name,type="text",opts=[]){let el=type==="select"?'<select name="'+name+'" required>'+opts.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join("")+'</select>':'<input name="'+name+'" type="'+type+'" '+(type==="date"||type==="time"?"":"")+' required>';return '<div class="field"><label>'+label+'</label>'+el+'</div>'}
-function playerForm(p={}){return '<section class="module-card" id="entryForm"><h3>'+(p.id?"Edit player":"New player profile")+'</h3><form class="record-form" id="playerEntry">'+hiddenId(p.id)+formField("FULL NAME","name")+formField("SQUAD NUMBER","number","number")+formField("PLAYING POSITION","position","select",["Goalkeeper","Centre Back","Full Back","Defensive Midfielder","Central Midfielder","Attacking Midfielder","Winger","Striker","Forward","Other"])+formField("STATUS","status","select",["Active","Inactive"])+formField("EMAIL (OPTIONAL)","email","email").replace(" required","")+formField("PHONE (OPTIONAL)","phone").replace(" required","")+'<div class="form-actions"><button type="button" class="secondary-action" data-cancel>Cancel</button><button class="module-action">SAVE PLAYER</button></div></form></section>'}
-function hiddenId(id){return '<input type="hidden" name="id" value="'+esc(id||"")+'">'}
-function coachForm(c={}){return '<section class="module-card" id="entryForm"><h3>'+(c.id?"Edit coach":"New coach profile")+'</h3><form class="record-form" id="coachEntry">'+hiddenId(c.id)+formField("FULL NAME","name")+formField("COACHING ROLE","role","select",["Head Coach","Assistant Coach","Goalkeeper Coach","Fitness Coach","Team Manager","Other"])+formField("EMAIL (OPTIONAL)","email","email").replace(" required","")+formField("PHONE (OPTIONAL)","phone").replace(" required","")+formField("STATUS","status","select",["Active","Inactive"])+'<div class="form-actions"><button type="button" class="secondary-action" data-cancel>Cancel</button><button class="module-action">SAVE COACH</button></div></form></section>'}
-function fixtureForm(f={}){return '<section class="module-card" id="entryForm"><h3>'+(f.id?"Edit fixture":"Schedule a match")+'</h3><form class="record-form" id="fixtureEntry">'+hiddenId(f.id)+formField("OPPONENT / TEAM","opponent")+formField("COMPETITION","competition")+formField("MATCH DATE","date","date")+formField("KICK-OFF TIME","time","time")+formField("VENUE","venue")+formField("HOME OR AWAY","side","select",["Home","Away","Neutral"])+'<div class="form-actions"><button type="button" class="secondary-action" data-cancel>Cancel</button><button class="module-action">SAVE FIXTURE</button></div></form></section>'}
-function table(headers,rows){return '<div class="records-table-wrap"><table class="records-table"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>'}
-function playersPage(){const rows=db.players.map(p=>'<tr><td><span class="record-name">'+esc(p.name)+'</span><span class="record-sub">#'+esc(p.number||"—")+'</span></td><td>'+esc(p.position)+'</td><td>'+esc(p.email||"—")+'</td><td><span class="status-tag '+(p.status==="Inactive"?"inactive":"")+'">'+esc(p.status)+'</span></td><td><div class="row-actions"><button class="mini-btn" data-edit-player="'+p.id+'">EDIT</button><button class="mini-btn danger" data-delete-player="'+p.id+'">DELETE</button></div></td></tr>').join("");return shell("players","Register and maintain player profiles, positions, squad numbers and contact details.","player-form")+(editing?.type==="player"?playerForm(editing.item):"")+'<section class="module-card"><h3>Player register <span class="records-count"> '+db.players.length+' PLAYERS</span></h3>'+(rows?table(["PLAYER","POSITION","EMAIL","STATUS","ACTIONS"],rows):'<div class="no-records"><b>No players have been registered.</b>Add the club’s first player profile using the button above.</div>')+'</section><p class="module-disclaimer">Preview note: records are stored only in this browser for now. Player login accounts and photo uploads will be added during backend integration.</p>'}
-function coachesPage(){const rows=db.coaches.map(c=>'<tr><td><span class="record-name">'+esc(c.name)+'</span></td><td>'+esc(c.role)+'</td><td>'+esc(c.email||"—")+'</td><td>'+esc(c.phone||"—")+'</td><td><span class="status-tag '+(c.status==="Inactive"?"inactive":"")+'">'+esc(c.status)+'</span></td><td><div class="row-actions"><button class="mini-btn" data-edit-coach="'+c.id+'">EDIT</button><button class="mini-btn danger" data-delete-coach="'+c.id+'">DELETE</button></div></td></tr>').join("");return shell("coaches","Manage coaching staff, their roles and contact information.","coach-form")+(editing?.type==="coach"?coachForm(editing.item):"")+'<section class="module-card"><h3>Coaching staff <span class="records-count"> '+db.coaches.length+' COACHES</span></h3>'+(rows?table(["NAME","ROLE","EMAIL","PHONE","STATUS","ACTIONS"],rows):'<div class="no-records"><b>No coaches have been added.</b>Add coaching staff profiles here.</div>')+'</section><p class="module-disclaimer">Coach account credentials and role-based access will be connected during backend integration.</p>'}
-function squadPage(){const active=db.players.filter(p=>p.status==="Active");const opts=active.map(p=>'<label class="player-choice"><input type="checkbox" name="starters" value="'+p.id+'" '+(db.lineup.starters.includes(p.id)?"checked":"")+'> '+esc(p.name)+' <small>#'+esc(p.number||"—")+'</small></label>').join("");const subs=active.map(p=>'<label class="player-choice"><input type="checkbox" name="substitutes" value="'+p.id+'" '+(db.lineup.substitutes.includes(p.id)?"checked":"")+'> '+esc(p.name)+' <small>#'+esc(p.number||"—")+'</small></label>').join("");return shell("squad","Arrange the matchday squad, choose a formation and save the Starting XI and substitutes.",null)+'<section class="module-card"><h3>Matchday setup</h3><form id="lineupEntry"><div class="field"><label>FORMATION</label><select name="formation">'+["4-3-3","4-4-2","4-2-3-1","3-5-2","3-4-3","5-3-2"].map(x=>'<option '+(db.lineup.formation===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="lineup-grid" style="margin-top:16px"><div class="lineup-box"><h3>Starting XI</h3>'+(opts||'<div class="no-records">Add active players before selecting a lineup.</div>')+'</div><div class="lineup-box"><h3>Substitutes</h3>'+(subs||'<div class="no-records">No active players available.</div>')+'</div></div><div class="form-actions"><button class="module-action">SAVE LINEUP</button></div></form></section><section class="module-card"><h3>Current saved lineup</h3><p class="welcome-sub">Formation: <b>'+esc(db.lineup.formation)+'</b> · '+db.lineup.starters.length+' starters · '+db.lineup.substitutes.length+' substitutes</p><div class="lineup-grid"><div><b class="panel-kicker">STARTING XI</b><p class="welcome-sub">'+(db.lineup.starters.map(id=>{const p=db.players.find(x=>x.id===id);return p?esc(p.name):""}).filter(Boolean).join(" · ")||"Not selected")+'</p></div><div><b class="panel-kicker">SUBSTITUTES</b><p class="welcome-sub">'+(db.lineup.substitutes.map(id=>{const p=db.players.find(x=>x.id===id);return p?esc(p.name):""}).filter(Boolean).join(" · ")||"Not selected")+'</p></div></div></section><p class="module-disclaimer">This preview stores one current lineup in this browser. Match-specific lineup history and public display will be added with the backend.</p>'}
-function fixturesPage(){const upcoming=db.fixtures.filter(f=>f.status==="Upcoming");const played=db.fixtures.filter(f=>f.status==="Played");const card=f=>'<article class="fixture-item"><div><strong>VERONA FC <span style="color:#b18f48">vs</span> '+esc(f.opponent)+'</strong><p>'+esc(f.competition)+' · '+esc(f.date)+' '+esc(f.time||"")+' · '+esc(f.venue)+' · '+esc(f.side)+'</p>'+(f.status==="Played"?'<span class="status-tag">RESULT: '+f.homeGoals+' – '+f.awayGoals+'</span>':'<span class="status-tag">UPCOMING</span>')+'</div><div class="fixture-actions">'+(f.status==="Upcoming"?'<button class="mini-btn" data-result="'+f.id+'">RECORD RESULT</button>':"")+'<button class="mini-btn" data-edit-fixture="'+f.id+'">EDIT</button><button class="mini-btn danger" data-delete-fixture="'+f.id+'">DELETE</button></div></article>';return shell("fixtures","Schedule upcoming matches and record completed results. Completed fixtures move out of the upcoming list.", "fixture-form")+(editing?.type==="fixture"?fixtureForm(editing.item):"")+'<div class="fixture-group"><h3>Upcoming matches · '+upcoming.length+'</h3>'+(upcoming.map(card).join("")||'<div class="module-card no-records"><b>No upcoming matches.</b>Fixtures you add will appear here.</div>')+'</div><div class="fixture-group"><h3>Played matches · '+played.length+'</h3>'+(played.map(card).join("")||'<div class="module-card no-records"><b>No match results recorded.</b>Completed matches will be listed here.</div>')+'</div><p class="module-disclaimer">A match is moved to Played when you record its final score. Automatic movement from live match completion will be connected to Match Centre later.</p>'}
-function render(page){let out;if(page==="players")out=playersPage();else if(page==="coaches")out=coachesPage();else if(page==="squad")out=squadPage();else if(page==="fixtures")out=fixturesPage();else out=shell(page,"This management module will be built in the next development batch.",null)+'<section class="module-card no-records"><b>'+navTitles[page]+' is next.</b>We are building the club management modules in stages so that the records connect correctly.</section>'; $("moduleWorkspace").innerHTML=out}
-function updateDashboard(){const cards=document.querySelectorAll(".overview-card>strong");if(cards.length>=4){cards[0].textContent=db.players.filter(p=>p.status==="Active").length;cards[1].textContent=db.coaches.filter(c=>c.status==="Active").length;cards[2].textContent=db.fixtures.filter(f=>f.status==="Upcoming").length;cards[3].textContent=db.fixtures.filter(f=>f.status==="Played").length}}
-document.addEventListener("click",e=>{const goBtn=e.target.closest("[data-page]");if(goBtn){go(goBtn.dataset.page);return}const back=e.target.closest("[data-go]");if(back){showDashboard();return}if(e.target.closest("[data-cancel]")){editing=null;const page=document.querySelector(".management-nav button.active")?.dataset.page;render(page);return}const add=e.target.closest("[data-action]");if(add){editing=null;const page=document.querySelector(".management-nav button.active")?.dataset.page; if(page==="players")$("moduleWorkspace").innerHTML=shell("players","Create a player profile.","player-form")+playerForm();if(page==="coaches")$("moduleWorkspace").innerHTML=shell("coaches","Create a coach profile.","coach-form")+coachForm();if(page==="fixtures")$("moduleWorkspace").innerHTML=shell("fixtures","Schedule a match.","fixture-form")+fixtureForm();return}
-for(const [attr,type,arr] of [["data-edit-player","player","players"],["data-edit-coach","coach","coaches"],["data-edit-fixture","fixture","fixtures"]]){const b=e.target.closest("["+attr+"]");if(b){const item=db[arr].find(x=>x.id===b.getAttribute(attr));editing={type,item};render(type==="player"?"players":type==="coach"?"coaches":"fixtures");$("entryForm")?.scrollIntoView({behavior:"smooth"});return}}
-for(const [attr,arr,label] of [["data-delete-player","players","player"],["data-delete-coach","coaches","coach"],["data-delete-fixture","fixtures","fixture"]]){const b=e.target.closest("["+attr+"]");if(b){if(confirm("Delete this "+label+" record?")){db[arr]=db[arr].filter(x=>x.id!==b.getAttribute(attr));if(arr==="players"){db.lineup.starters=db.lineup.starters.filter(id=>db.players.some(p=>p.id===id));db.lineup.substitutes=db.lineup.substitutes.filter(id=>db.players.some(p=>p.id===id))}save();render(arr==="players"?"players":arr==="coaches"?"coaches":"fixtures");updateDashboard();toast(label+" deleted")}return}}
-const result=e.target.closest("[data-result]");if(result){const id=result.dataset.result;const f=db.fixtures.find(x=>x.id===id);const home=prompt("VERONA FC goals:","0");if(home===null)return;const away=prompt(f.opponent+" goals:","0");if(away===null)return;if(!/^\d+$/.test(home)||!/^\d+$/.test(away)){alert("Enter whole-number scores.");return}f.homeGoals=Number(home);f.awayGoals=Number(away);f.status="Played";save();render("fixtures");updateDashboard();toast("Final result saved");return}});
-document.addEventListener("submit",e=>{const form=e.target;if(form.id==="playerEntry"||form.id==="coachEntry"||form.id==="fixtureEntry"){e.preventDefault();const data=Object.fromEntries(new FormData(form).entries());const arr=form.id==="playerEntry"?"players":form.id==="coachEntry"?"coaches":"fixtures";const existing=data.id?db[arr].find(x=>x.id===data.id):null;data.id=data.id||("vfc_"+Date.now()+"_"+Math.random().toString(36).slice(2,7));if(arr==="fixtures")data.status=existing?.status||"Upcoming";if(existing)Object.assign(existing,data);else db[arr].push(data);save();editing=null;render(arr==="players"?"players":arr==="coaches"?"coaches":"fixtures");updateDashboard();toast(existing?"Record updated":"Record saved");return}
-if(form.id==="lineupEntry"){e.preventDefault();const fd=new FormData(form);db.lineup.formation=fd.get("formation");db.lineup.starters=fd.getAll("starters");db.lineup.substitutes=fd.getAll("substitutes");if(db.lineup.starters.length>11){alert("A Starting XI cannot contain more than 11 players.");return}if(db.lineup.starters.some(id=>db.lineup.substitutes.includes(id))){alert("A player cannot be both a starter and a substitute.");return}save();render("squad");toast("Lineup saved in this browser")}}); 
-document.getElementById("sidebarToggle")?.addEventListener("click",()=>document.getElementById("managementSidebar").classList.toggle("open"));
-const date=$("todayDate");if(date)date.textContent=new Intl.DateTimeFormat("en-NG",{weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(new Date()).toUpperCase();
+
+const KEY = "verona_fc_management_preview_v2";
+const DB_NAME = "verona_fc_preview_media";
+const DB_STORE = "photos";
+const DEFAULT = {
+  players: [], coaches: [], fixtures: [],
+  lineups: [], currentLineupId: null,
+  events: [], matchClock: { phase: "Not started", elapsed: 0, running: false, updatedAt: null }
+};
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+let db = loadDB(), editing = null, activePage = "dashboard", clockInterval = null;
+
+function loadDB() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    return { ...DEFAULT, ...saved };
+  } catch (error) {
+    console.error("Verona preview data could not be read:", error);
+    return structuredClone(DEFAULT);
+  }
+}
+function saveDB() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(db));
+    return true;
+  } catch (error) {
+    console.error("Verona preview save failed:", error);
+    toast("Browser storage is full or unavailable. Record was not saved.");
+    return false;
+  }
+}
+function mediaDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(DB_STORE)) database.createObjectStore(DB_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+async function storePhoto(key, file) {
+  const database = await mediaDB();
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction(DB_STORE, "readwrite");
+    tx.objectStore(DB_STORE).put(file, key);
+    tx.oncomplete = () => { database.close(); resolve(key); };
+    tx.onerror = () => { database.close(); reject(tx.error); };
+    tx.onabort = () => { database.close(); reject(tx.error); };
+  });
+}
+async function readPhoto(key) {
+  if (!key) return "";
+  try {
+    const database = await mediaDB();
+    return await new Promise((resolve, reject) => {
+      const tx = database.transaction(DB_STORE, "readonly");
+      const request = tx.objectStore(DB_STORE).get(key);
+      request.onsuccess = () => {
+        const file = request.result;
+        if (!file) return resolve("");
+        const url = URL.createObjectURL(file);
+        resolve(url);
+      };
+      request.onerror = () => reject(request.error);
+      tx.oncomplete = () => database.close();
+    });
+  } catch (error) {
+    console.warn("Photo could not be loaded:", error);
+    return "";
+  }
+}
+async function deletePhoto(key) {
+  if (!key) return;
+  try {
+    const database = await mediaDB();
+    await new Promise((resolve, reject) => {
+      const tx = database.transaction(DB_STORE, "readwrite");
+      tx.objectStore(DB_STORE).delete(key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    database.close();
+  } catch (error) { console.warn(error); }
+}
+function toast(message) {
+  const node = document.createElement("div");
+  node.className = "toast-note";
+  node.textContent = message;
+  document.body.appendChild(node);
+  setTimeout(() => node.remove(), 3000);
+}
+const navTitles = {
+  dashboard:"Dashboard", players:"Player Management", coaches:"Coach Management",
+  squad:"Squad Management", fixtures:"Fixtures & Results", match:"Match Centre",
+  performance:"Player Performance", statistics:"Club Statistics", time:"Time Management",
+  gallery:"Gallery Management", announcements:"Announcements", settings:"Club Settings",
+  activity:"Activity Logs"
+};
+function hiddenId(id) { return '<input type="hidden" name="id" value="' + esc(id || "") + '">'; }
+function field(label, name, type = "text", options = [], value = "", required = true) {
+  let control;
+  if (type === "select") {
+    control = '<select name="' + name + '" ' + (required ? "required" : "") + '>' +
+      options.map(option => '<option value="' + esc(option) + '" ' + (String(value) === option ? "selected" : "") + '>' + esc(option) + '</option>').join("") +
+      '</select>';
+  } else {
+    control = '<input name="' + name + '" type="' + type + '" value="' + esc(value) + '" ' +
+      (required ? "required" : "") + ' ' + (type === "number" ? 'min="1" max="99"' : "") + '>';
+  }
+  return '<div class="field"><label>' + label + (required ? ' <span class="required-mark">*</span>' : "") +
+    '</label>' + control + '</div>';
+}
+function photoField(record, kind) {
+  const label = kind === "player" ? "PLAYER PHOTOGRAPH" : "COACH PHOTOGRAPH";
+  const note = kind === "player"
+    ? "The Director may use the Verona FC crest for an account created on a player's behalf. The player can replace it later."
+    : "A photograph is required for every coach profile.";
+  return '<div class="field full photo-upload-field"><label>' + label + (kind === "coach" ? ' <span class="required-mark">*</span>' : "") +
+    '</label><div class="photo-upload-row"><div class="photo-preview" data-photo-preview>' +
+    (record.photoUrl ? '<img src="' + esc(record.photoUrl) + '" alt="Current profile photo">' : '<span>PHOTO</span>') +
+    '</div><div class="photo-upload-controls"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" ' +
+    (kind === "coach" && !record.photoKey ? "required" : "") + '><small>' + note +
+    '</small><small>JPG, PNG or WebP · Maximum 5 MB</small></div></div></div>';
+}
+function shell(page, description, action) {
+  const actionLabel = action === "player-form" ? "ADD PLAYER" : action === "coach-form" ? "ADD COACH" : action === "fixture-form" ? "ADD FIXTURE" : "";
+  return '<button class="module-back" data-go="dashboard">← BACK TO DASHBOARD</button>' +
+    '<div class="welcome-heading"><div><p class="management-eyebrow">DIRECTOR\'S OFFICE · CLUB MANAGEMENT</p><h1>' +
+    navTitles[page] + '</h1><p class="welcome-sub">' + description + '</p></div></div>' +
+    '<div class="module-toolbar"><div><h2>Club records</h2><p>Manage and review information held in this browser preview.</p></div>' +
+    (action ? '<button class="module-action" data-action="' + action + '">＋ ' + actionLabel + '</button>' : "") + '</div>';
+}
+function playerForm(player = {}) {
+  const p = player;
+  return '<section class="module-card" id="entryForm"><h3>' + (p.id ? "Edit player profile" : "New player profile") +
+    '</h3><form class="record-form" id="playerEntry">' + hiddenId(p.id) +
+    field("FULL NAME","name","text",[],p.name || "") +
+    field("PLAYING POSITION","position","select",["Goalkeeper","Centre Back","Full Back","Wing Back","Defensive Midfielder","Central Midfielder","Attacking Midfielder","Winger","Striker","Forward","Other"],p.position || "Goalkeeper") +
+    field("NATIONALITY","nationality","text",[],p.nationality || "") +
+    field("PREFERRED FOOT","preferredFoot","select",["Right","Left","Both"],p.preferredFoot || "Right") +
+    field("JERSEY NUMBER · DIRECTOR ASSIGNED","number","number",[],p.number || "") +
+    field("EMAIL","email","email",[],p.email || "",false) +
+    field("PHONE","phone","tel",[],p.phone || "",false) +
+    field("STATUS","status","select",["Active","Inactive","Unavailable"],p.status || "Active") +
+    photoField(p,"player") +
+    '<p class="form-hint full">As Director, you may save a player profile without uploading a personal photograph. The Verona FC crest will be used until the player uploads their own image. Self-registration will require a personal photograph when player accounts are connected.</p>' +
+    '<div class="form-actions"><button type="button" class="secondary-action" data-cancel>Cancel</button><button class="module-action">SAVE PLAYER</button></div></form></section>';
+}
+function coachForm(coach = {}) {
+  const c = coach;
+  return '<section class="module-card" id="entryForm"><h3>' + (c.id ? "Edit coach profile" : "New coach profile") +
+    '</h3><form class="record-form" id="coachEntry">' + hiddenId(c.id) +
+    field("FULL NAME","name","text",[],c.name || "") +
+    field("COACHING ROLE","role","select",["Head Coach","Assistant Coach","Goalkeeper Coach","Fitness Coach","Team Manager","Other"],c.role || "Head Coach") +
+    field("EMAIL","email","email",[],c.email || "",false) +
+    field("PHONE","phone","tel",[],c.phone || "",false) +
+    field("STATUS","status","select",["Active","Inactive"],c.status || "Active") +
+    photoField(c,"coach") +
+    '<div class="form-actions"><button type="button" class="secondary-action" data-cancel>Cancel</button><button class="module-action">SAVE COACH</button></div></form></section>';
+}
+function fixtureForm(f = {}) {
+  return '<section class="module-card" id="entryForm"><h3>' + (f.id ? "Edit fixture" : "Schedule a match") +
+    '</h3><form class="record-form" id="fixtureEntry">' + hiddenId(f.id) +
+    field("OPPONENT / TEAM","opponent","text",[],f.opponent || "") +
+    field("COMPETITION","competition","text",[],f.competition || "") +
+    field("MATCH DATE","date","date",[],f.date || "") +
+    field("KICK-OFF TIME","time","time",[],f.time || "") +
+    field("VENUE","venue","text",[],f.venue || "") +
+    field("HOME OR AWAY","side","select",["Home","Away","Neutral"],f.side || "Home") +
+    '<div class="form-actions"><button type="button" class="secondary-action" data-cancel>Cancel</button><button class="module-action">SAVE FIXTURE</button></div></form></section>';
+}
+function table(headers, rows) {
+  return '<div class="records-table-wrap"><table class="records-table"><thead><tr>' +
+    headers.map(header => '<th>' + header + '</th>').join("") +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+function avatarMarkup(record, fallback = "VFC") {
+  return '<span class="record-avatar">' + (record.photoUrl ? '<img src="' + esc(record.photoUrl) + '" alt="">' : '<span>' + fallback + '</span>') + '</span>';
+}
+function playersPage() {
+  const rows = db.players.map(p => '<tr><td><div class="person-cell">' + avatarMarkup(p) +
+    '<span><b class="record-name">' + esc(p.name) + '</b><small class="record-sub">#' + esc(p.number || "Not assigned") + '</small></span></div></td>' +
+    '<td>' + esc(p.position) + '</td><td>' + esc(p.nationality || "—") + '</td><td>' + esc(p.preferredFoot || "—") +
+    '</td><td><span class="status-tag ' + (p.status !== "Active" ? "inactive" : "") + '">' + esc(p.status) +
+    '</span></td><td><div class="row-actions"><button class="mini-btn" data-edit-player="' + esc(p.id) + '">EDIT</button>' +
+    '<button class="mini-btn danger" data-delete-player="' + esc(p.id) + '">DELETE</button></div></td></tr>').join("");
+  return shell("players","Manage player profiles, photographs, playing details and squad numbers.","player-form") +
+    (editing?.type === "player" ? playerForm(editing.item) : "") +
+    '<section class="module-card"><h3>Player register <span class="records-count">' + db.players.length + ' PLAYERS</span></h3>' +
+    (rows ? table(["PLAYER","POSITION","NATIONALITY","PREFERRED FOOT","STATUS","ACTIONS"],rows) :
+    '<div class="no-records"><b>No players have been registered.</b>Add the club’s first player profile using the button above.</div>') +
+    '</section><p class="module-disclaimer">Preview data and photographs are saved in this browser only. Individual secure player accounts and shared cloud photo storage require the backend stage.</p>';
+}
+function coachesPage() {
+  const rows = db.coaches.map(c => '<tr><td><div class="person-cell">' + avatarMarkup(c) +
+    '<span><b class="record-name">' + esc(c.name) + '</b></span></div></td><td>' + esc(c.role) +
+    '</td><td>' + esc(c.email || "—") + '</td><td>' + esc(c.phone || "—") + '</td><td><span class="status-tag ' +
+    (c.status === "Inactive" ? "inactive" : "") + '">' + esc(c.status) + '</span></td><td><div class="row-actions">' +
+    '<button class="mini-btn" data-edit-coach="' + esc(c.id) + '">EDIT</button><button class="mini-btn danger" data-delete-coach="' +
+    esc(c.id) + '">DELETE</button></div></td></tr>').join("");
+  return shell("coaches","Manage coaching staff, photographs, responsibilities and contact information.","coach-form") +
+    (editing?.type === "coach" ? coachForm(editing.item) : "") +
+    '<section class="module-card"><h3>Coaching staff <span class="records-count">' + db.coaches.length + ' COACHES</span></h3>' +
+    (rows ? table(["COACH","RESPONSIBILITY","EMAIL","PHONE","STATUS","ACTIONS"],rows) :
+    '<div class="no-records"><b>No coaches have been added.</b>Add coaching staff profiles here.</div>') +
+    '</section><p class="module-disclaimer">Coach access and Director-assigned permissions will be connected during backend integration. Coaches will not receive live match-event recording permission.</p>';
+}
+function fixturePage() {
+  const upcoming = db.fixtures.filter(f => f.status === "Upcoming");
+  const played = db.fixtures.filter(f => f.status === "Played");
+  const card = f => '<article class="fixture-item"><div><strong>VERONA FC <span style="color:#b18f48">vs</span> ' + esc(f.opponent) +
+    '</strong><p>' + esc(f.competition) + ' · ' + esc(f.date) + ' ' + esc(f.time || "") + ' · ' + esc(f.venue) +
+    ' · ' + esc(f.side) + '</p>' + (f.status === "Played" ? '<span class="status-tag">RESULT: ' + f.homeGoals + ' – ' + f.awayGoals +
+    '</span>' : '<span class="status-tag">UPCOMING</span>') + '</div><div class="fixture-actions">' +
+    (f.status === "Upcoming" ? '<button class="mini-btn" data-result="' + esc(f.id) + '">RECORD RESULT</button>' : "") +
+    '<button class="mini-btn" data-edit-fixture="' + esc(f.id) + '">EDIT</button><button class="mini-btn danger" data-delete-fixture="' +
+    esc(f.id) + '">DELETE</button></div></article>';
+  return shell("fixtures","Schedule upcoming matches and record completed results.","fixture-form") +
+    (editing?.type === "fixture" ? fixtureForm(editing.item) : "") +
+    '<div class="fixture-group"><h3>Upcoming matches · ' + upcoming.length + '</h3>' +
+    (upcoming.map(card).join("") || '<div class="module-card no-records"><b>No upcoming matches.</b>Fixtures you add will appear here.</div>') +
+    '</div><div class="fixture-group"><h3>Played matches · ' + played.length + '</h3>' +
+    (played.map(card).join("") || '<div class="module-card no-records"><b>No match results recorded.</b>Completed matches will be listed here.</div>') +
+    '</div>';
+}
+function squadPage() {
+  return shell("squad","The interactive pitch builder is the next implementation stage. Your current saved records remain available.",null) +
+    '<section class="module-card no-records"><b>Interactive lineup builder is being prepared.</b>The next version will support drag-and-drop and touch placement, circular player photographs, flexible squad sizes and multiple match-specific saved lineups.</section>';
+}
+function timePage() {
+  return shell("time","Control the official match clock and manage public club-event countdowns.",null) +
+    '<section class="module-card"><h3>Official match clock</h3><div class="clock-preview"><span class="clock-phase" id="clockPhase">' +
+    esc(db.matchClock.phase) + '</span><strong id="clockDisplay">00:00</strong><p>Elapsed match time · visible in this browser preview</p>' +
+    '<div class="clock-controls"><button class="module-action" data-clock="start">START / RESUME</button><button class="secondary-action" data-clock="pause">PAUSE</button><button class="secondary-action" data-clock="reset">RESET</button></div>' +
+    '<div class="clock-controls phase-controls">' + ["First Half","Half-Time","Second Half","Extra Time","Full-Time"].map(phase =>
+    '<button class="mini-btn" data-phase="' + phase + '">' + phase.toUpperCase() + '</button>').join("") + '</div>' +
+    '<p class="form-hint">Clock controls and manually configured half-time/stoppage time will be completed in the Time Management stage. This is not yet a public synced clock.</p></div></section>' +
+    '<section class="module-card"><h3>Club event countdowns</h3><div class="no-records"><b>Event countdown setup is next.</b>Approved public events will appear on the public Verona FC website.</div></section>';
+}
+function render(page) {
+  activePage = page;
+  let html;
+  if (page === "players") html = playersPage();
+  else if (page === "coaches") html = coachesPage();
+  else if (page === "fixtures") html = fixturePage();
+  else if (page === "squad") html = squadPage();
+  else if (page === "time") html = timePage();
+  else html = shell(page,"This management module will be built in the next development batch.",null) +
+    '<section class="module-card no-records"><b>' + navTitles[page] + ' is next.</b>We are building the club management modules in stages.</section>';
+  $("moduleWorkspace").innerHTML = html;
+  hydratePhotos($("moduleWorkspace"));
+}
+async function hydratePhotos(root) {
+  if (!root) return;
+  const images = [...root.querySelectorAll("[data-photo-key]")];
+  for (const image of images) {
+    const url = await readPhoto(image.dataset.photoKey);
+    if (url) image.src = url;
+  }
+}
+function updateDashboard() {
+  const cards = document.querySelectorAll(".overview-card>strong");
+  if (cards.length >= 4) {
+    cards[0].textContent = db.players.filter(p => p.status === "Active").length;
+    cards[1].textContent = db.coaches.filter(c => c.status === "Active").length;
+    cards[2].textContent = db.fixtures.filter(f => f.status === "Upcoming").length;
+    cards[3].textContent = db.fixtures.filter(f => f.status === "Played").length;
+  }
+}
+function showDashboard() {
+  $("moduleWorkspace").hidden = true;
+  document.querySelectorAll(".management-content> :not(#moduleWorkspace)").forEach(node => node.hidden = false);
+  $("breadcrumbTitle").textContent = "Dashboard";
+  document.querySelectorAll(".management-nav button").forEach(button => button.classList.toggle("active",button.dataset.page === "dashboard"));
+  activePage = "dashboard";
+  updateDashboard();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function go(page) {
+  if (!navTitles[page]) return;
+  if (page === "dashboard") { showDashboard(); return; }
+  document.querySelectorAll(".management-content> :not(#moduleWorkspace)").forEach(node => node.hidden = true);
+  $("moduleWorkspace").hidden = false;
+  document.querySelectorAll(".management-nav button").forEach(button => button.classList.toggle("active",button.dataset.page === page));
+  $("breadcrumbTitle").textContent = navTitles[page];
+  editing = null;
+  render(page);
+  $("managementSidebar").classList.remove("open");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function validatePhoto(file, required) {
+  if (!file) {
+    if (required) throw new Error("A photograph is required for this coach profile.");
+    return;
+  }
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type)) throw new Error("Use a JPG, PNG or WebP photograph.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Photographs must be 5 MB or smaller.");
+}
+async function savePerson(form, kind) {
+  const data = Object.fromEntries(new FormData(form).entries());
+  const collection = kind === "player" ? db.players : db.coaches;
+  const existing = data.id ? collection.find(record => record.id === data.id) : null;
+  const id = data.id || ("vfc_" + Date.now() + "_" + Math.random().toString(36).slice(2,8));
+  const file = form.elements.photo.files[0] || null;
+  validatePhoto(file, kind === "coach" && !existing?.photoKey);
+  const previousPhotoKey = existing?.photoKey || "";
+  const record = {
+    ...(existing || {}),
+    id,
+    name: String(data.name || "").trim(),
+    status: data.status || "Active",
+    photoKey: existing?.photoKey || "",
+    photoSource: existing?.photoSource || (kind === "player" ? "club-crest" : "uploaded")
+  };
+  if (kind === "player") {
+    Object.assign(record,{
+      position:data.position, nationality:String(data.nationality || "").trim(),
+      preferredFoot:data.preferredFoot, number:data.number ? Number(data.number) : "",
+      email:String(data.email || "").trim(), phone:String(data.phone || "").trim()
+    });
+  } else {
+    Object.assign(record,{
+      role:data.role, email:String(data.email || "").trim(), phone:String(data.phone || "").trim()
+    });
+  }
+  if (file) {
+    await storePhoto(id,file);
+    record.photoKey = id;
+    record.photoSource = "uploaded";
+  }
+  const index = collection.findIndex(item => item.id === id);
+  if (index >= 0) collection[index] = record; else collection.push(record);
+  if (!saveDB()) {
+    if (file) await deletePhoto(id);
+    throw new Error("The browser could not save this record. Check available storage and try again.");
+  }
+  if (previousPhotoKey && file) await deletePhoto(previousPhotoKey);
+  editing = null;
+  render(kind === "player" ? "players" : "coaches");
+  updateDashboard();
+  toast(existing ? "Profile updated successfully" : "Profile saved successfully");
+}
+document.addEventListener("click", async event => {
+  const pageButton = event.target.closest("[data-page]");
+  if (pageButton) { go(pageButton.dataset.page); return; }
+  const back = event.target.closest("[data-go]");
+  if (back) { showDashboard(); return; }
+  if (event.target.closest("[data-cancel]")) { editing = null; render(activePage); return; }
+  const add = event.target.closest("[data-action]");
+  if (add) {
+    editing = null;
+    const page = activePage;
+    if (page === "players") $("moduleWorkspace").innerHTML = shell("players","Create a player profile.","player-form") + playerForm();
+    if (page === "coaches") $("moduleWorkspace").innerHTML = shell("coaches","Create a coach profile.","coach-form") + coachForm();
+    if (page === "fixtures") $("moduleWorkspace").innerHTML = shell("fixtures","Schedule a match.","fixture-form") + fixtureForm();
+    return;
+  }
+  for (const [attribute,type,collection] of [["data-edit-player","player","players"],["data-edit-coach","coach","coaches"],["data-edit-fixture","fixture","fixtures"]]) {
+    const button = event.target.closest("[" + attribute + "]");
+    if (!button) continue;
+    const item = db[collection].find(record => record.id === button.getAttribute(attribute));
+    if (item) {
+      const copy = {...item};
+      if (copy.photoKey) copy.photoUrl = await readPhoto(copy.photoKey);
+      editing = {type,item:copy};
+      render(type === "player" ? "players" : type === "coach" ? "coaches" : "fixtures");
+      $("entryForm")?.scrollIntoView({behavior:"smooth"});
+    }
+    return;
+  }
+  for (const [attribute,collection,label,page] of [["data-delete-player","players","player","players"],["data-delete-coach","coaches","coach","coaches"],["data-delete-fixture","fixtures","fixture","fixtures"]]) {
+    const button = event.target.closest("[" + attribute + "]");
+    if (!button) continue;
+    if (confirm("Delete this " + label + " record?")) {
+      const item = db[collection].find(record => record.id === button.getAttribute(attribute));
+      db[collection] = db[collection].filter(record => record.id !== button.getAttribute(attribute));
+      if (item?.photoKey) await deletePhoto(item.photoKey);
+      if (collection === "players") db.lineups = db.lineups.map(lineup => ({
+        ...lineup, players:(lineup.players || []).filter(id => id !== item.id)
+      }));
+      saveDB(); render(page); updateDashboard(); toast(label + " deleted");
+    }
+    return;
+  }
+  const resultButton = event.target.closest("[data-result]");
+  if (resultButton) {
+    const fixture = db.fixtures.find(item => item.id === resultButton.dataset.result);
+    const home = prompt("VERONA FC goals:","0");
+    if (home === null) return;
+    const away = prompt(fixture.opponent + " goals:","0");
+    if (away === null) return;
+    if (!/^\d+$/.test(home) || !/^\d+$/.test(away)) { alert("Enter whole-number scores."); return; }
+    fixture.homeGoals = Number(home); fixture.awayGoals = Number(away); fixture.status = "Played";
+    saveDB(); render("fixtures"); updateDashboard(); toast("Final result saved"); return;
+  }
+  const phase = event.target.closest("[data-phase]");
+  if (phase) {
+    db.matchClock.phase = phase.dataset.phase; db.matchClock.running = false;
+    saveDB(); render("time"); return;
+  }
+  const clockButton = event.target.closest("[data-clock]");
+  if (clockButton) {
+    if (clockButton.dataset.clock === "start") {
+      db.matchClock.running = true; db.matchClock.updatedAt = Date.now();
+    } else if (clockButton.dataset.clock === "pause") {
+      if (db.matchClock.running && db.matchClock.updatedAt) db.matchClock.elapsed += Math.floor((Date.now()-db.matchClock.updatedAt)/1000);
+      db.matchClock.running = false; db.matchClock.updatedAt = null;
+    } else {
+      db.matchClock.elapsed = 0; db.matchClock.running = false; db.matchClock.updatedAt = null; db.matchClock.phase = "Not started";
+    }
+    saveDB(); render("time"); return;
+  }
+});
+document.addEventListener("change", event => {
+  if (event.target.matches('input[type="file"][name="photo"]')) {
+    const file = event.target.files[0];
+    const preview = event.target.closest(".photo-upload-field")?.querySelector("[data-photo-preview]");
+    if (!preview || !file) return;
+    try { validatePhoto(file,true); preview.innerHTML = '<img src="' + URL.createObjectURL(file) + '" alt="Selected profile photograph">'; }
+    catch (error) { event.target.value = ""; alert(error.message); }
+  }
+});
+document.addEventListener("submit", async event => {
+  const form = event.target;
+  if (["playerEntry","coachEntry"].includes(form.id)) {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"],button:not([type])');
+    if (button) { button.disabled = true; button.textContent = "SAVING…"; }
+    try { await savePerson(form,form.id === "playerEntry" ? "player" : "coach"); }
+    catch (error) { alert(error.message || "The profile could not be saved."); if (button) { button.disabled = false; button.textContent = form.id === "playerEntry" ? "SAVE PLAYER" : "SAVE COACH"; } }
+    return;
+  }
+  if (form.id === "fixtureEntry") {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    const existing = data.id ? db.fixtures.find(item => item.id === data.id) : null;
+    data.id = data.id || ("vfc_" + Date.now());
+    data.status = existing?.status || "Upcoming";
+    if (existing) Object.assign(existing,data); else db.fixtures.push(data);
+    if (saveDB()) { editing = null; render("fixtures"); updateDashboard(); toast(existing ? "Fixture updated" : "Fixture saved"); }
+    return;
+  }
+});
+$("sidebarToggle")?.addEventListener("click",()=>$("managementSidebar").classList.toggle("open"));
+const date = $("todayDate");
+if (date) date.textContent = new Intl.DateTimeFormat("en-NG",{weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(new Date()).toUpperCase();
 updateDashboard();
 })();
