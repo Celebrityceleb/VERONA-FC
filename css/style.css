@@ -44,3 +44,5 @@ html{scroll-behavior:smooth;scroll-padding-top:85px}body{margin:0;background:var
 .login-footer{text-align:center;padding:15px;color:#7b858f;font-size:8px;letter-spacing:1.2px}
 @media(max-width:760px){.login-main{grid-template-columns:1fr}.login-visual{min-height:340px;padding:8%}.login-visual h1{font-size:68px}.login-panel{padding:60px 8%}}
 @media(max-width:500px){.login-visual{min-height:300px}.login-visual h1{font-size:61px}.login-panel{padding:48px 7%}.login-panel h2{font-size:59px}}
+
+.public-events-section{background:#f7f8fa}.public-event-card{background:#fff;border:1px solid #e3e7eb;border-left:3px solid #b18e47;padding:20px;margin:12px 0;max-width:760px}.public-event-card h3{font:700 25px "Barlow Condensed";color:#152640;margin:8px 0}.public-event-card p{font-size:11px;color:#788595}.public-event-card>strong{display:block;font-size:10px;color:#536173}.public-event-countdown{display:block;margin-top:10px;font:700 18px "Barlow Condensed";color:#a17e37}@media(max-width:600px){.public-event-card{padding:15px}}
