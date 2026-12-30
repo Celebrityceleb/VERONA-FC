@@ -19,7 +19,7 @@
     const host = document.getElementById("publicEventsList");
     if (!host) return;
     try {
-      const data = JSON.parse(localStorage.getItem("verona_fc_management_preview_v3") || "{}");
+      const data = JSON.parse(localStorage.getItem("verona_fc_management_preview_v4") || "{}");
       const events = (data.events || []).filter(e => e.visibility === "Public" && new Date(e.datetime).getTime() >= Date.now()).sort((a,b) => new Date(a.datetime)-new Date(b.datetime));
       if (!events.length) return;
       host.innerHTML = events.map(e => `<article class="public-event-card"><span class="small-label">UPCOMING CLUB EVENT</span><h3>${escapeText(e.title)}</h3><p>${escapeText(e.description || "")}</p><strong>${new Date(e.datetime).toLocaleString()}</strong><span class="public-event-countdown" data-public-countdown="${escapeText(e.datetime)}"></span></article>`).join("");
