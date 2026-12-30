@@ -17,7 +17,9 @@ let db = loadDB(), editing = null, activePage = "dashboard", clockInterval = nul
 
 function loadDB() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    const current = localStorage.getItem(KEY);
+    const legacy = current ? null : localStorage.getItem("verona_fc_management_preview_v1");
+    const saved = JSON.parse(current || legacy || "{}");
     return { ...DEFAULT, ...saved };
   } catch (error) {
     console.error("Verona preview data could not be read:", error);
@@ -124,7 +126,7 @@ function photoField(record, kind) {
     : "A photograph is required for every coach profile.";
   return '<div class="field full photo-upload-field"><label>' + label + (kind === "coach" ? ' <span class="required-mark">*</span>' : "") +
     '</label><div class="photo-upload-row"><div class="photo-preview" data-photo-preview>' +
-    (record.photoUrl ? '<img src="' + esc(record.photoUrl) + '" alt="Current profile photo">' : '<span>PHOTO</span>') +
+    (record.photoUrl ? '<img src="' + esc(record.photoUrl) + '" alt="Current profile photo">' : '<img src="assets/verona-fc-crest.png" alt="Verona FC crest">' ) +
     '</div><div class="photo-upload-controls"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" ' +
     (kind === "coach" && !record.photoKey ? "required" : "") + '><small>' + note +
     '</small><small>JPG, PNG or WebP · Maximum 5 MB</small></div></div></div>';
@@ -310,8 +312,7 @@ async function savePerson(form, kind) {
   const id = data.id || ("vfc_" + Date.now() + "_" + Math.random().toString(36).slice(2,8));
   const file = form.elements.photo.files[0] || null;
   validatePhoto(file, kind === "coach" && !existing?.photoKey);
-  const previousPhotoKey = existing?.photoKey || "";
-  const record = {
+    const record = {
     ...(existing || {}),
     id,
     name: String(data.name || "").trim(),
@@ -338,10 +339,8 @@ async function savePerson(form, kind) {
   const index = collection.findIndex(item => item.id === id);
   if (index >= 0) collection[index] = record; else collection.push(record);
   if (!saveDB()) {
-    if (file) await deletePhoto(id);
     throw new Error("The browser could not save this record. Check available storage and try again.");
   }
-  if (previousPhotoKey && file) await deletePhoto(previousPhotoKey);
   editing = null;
   render(kind === "player" ? "players" : "coaches");
   updateDashboard();
