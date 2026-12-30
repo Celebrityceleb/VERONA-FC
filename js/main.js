@@ -13,8 +13,8 @@
   const year = document.getElementById("year");
   if (year) year.textContent = new Date().getFullYear();
 
-  // Empty states stay in place until management supplies actual player, match and photo records.
-  // The navigation controls are retained for the future dynamic collections.
+  // The controls are ready for management-fed collections.
+  // Empty states remain visible until the club publishes player and gallery records.
   ["playerPrev", "playerNext", "galleryPrev", "galleryNext"].forEach(id => {
     document.getElementById(id)?.addEventListener("click", () => {});
   });
