@@ -182,7 +182,7 @@ function table(headers, rows) {
     '</tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
 function avatarMarkup(record, fallback = "VFC") {
-  return '<span class="record-avatar">' + (record.photoUrl ? '<img src="' + esc(record.photoUrl) + '" alt="">' : '<span>' + fallback + '</span>') + '</span>';
+  return '<span class="record-avatar">' + (record.photoKey ? '<img data-photo-key="' + esc(record.photoKey) + '" alt="">' : '<img src="assets/verona-fc-crest.png" alt="Verona FC crest">') + '</span>';
 }
 function playersPage() {
   const rows = db.players.map(p => '<tr><td><div class="person-cell">' + avatarMarkup(p) +
