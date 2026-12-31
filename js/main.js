@@ -63,13 +63,26 @@ function startSquadCarousel(viewport,track){
  viewport.onpointermove=e=>{if(!squadDrag)return;viewport.scrollLeft=squadDrag.left-(e.clientX-squadDrag.x);};
  const release=()=>{if(squadDrag){squadDrag=null;viewport.classList.remove("is-dragging");pause();}};
  viewport.onpointerup=release;viewport.onpointercancel=release;
+ const originalFirst=track.querySelector(".squad-person-card");
+ if(!originalFirst)return;
+ const loopCard=originalFirst.cloneNode(true);
+ loopCard.classList.add("squad-loop-clone");
+ loopCard.setAttribute("aria-hidden","true");
+ loopCard.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+ track.appendChild(loopCard);
  squadAutoTimer=setInterval(()=>{
   if(paused||squadDrag||document.hidden)return;
-  const cards=[...track.querySelectorAll(".squad-person-card")];if(cards.length<2)return;
+  const cards=[...track.querySelectorAll(".squad-person-card")];
   const centre=viewport.scrollLeft+viewport.clientWidth/2;
   let current=0,best=Infinity;
   cards.forEach((card,index)=>{const d=Math.abs(card.offsetLeft+card.offsetWidth/2-centre);if(d<best){best=d;current=index;}});
-  const next=cards[(current+1)%cards.length];
+  if(cards[current]===loopCard){
+   viewport.style.scrollBehavior="auto";
+   viewport.scrollLeft=originalFirst.offsetLeft-(viewport.clientWidth-originalFirst.offsetWidth)/2;
+   requestAnimationFrame(()=>{viewport.style.scrollBehavior="";});
+   return;
+  }
+  const next=cards[current+1]||loopCard;
   viewport.scrollTo({left:next.offsetLeft-(viewport.clientWidth-next.offsetWidth)/2,behavior:"smooth"});
  },3500);
 }
