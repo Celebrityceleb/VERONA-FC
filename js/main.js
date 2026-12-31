@@ -16,6 +16,7 @@
   let publicEventTicker = null;
   renderPublicEvents();
   renderPublicFixtures();
+  setInterval(renderPublicFixtures,1000);
   window.addEventListener("storage", event => {
     if (event.key === "verona_fc_management_preview_v4") renderPublicEvents();
   });
@@ -25,30 +26,25 @@
   });
   window.addEventListener("verona:data-updated", renderPublicFixtures);
 
-  function renderPublicFixtures() {
-    const host = document.getElementById("publicFixturesList");
-    if (!host) return;
-    try {
-      const data = JSON.parse(localStorage.getItem("verona_fc_management_preview_v4") || "{}");
-      const fixtures = Array.isArray(data.fixtures) ? data.fixtures : [];
-      const upcoming = fixtures.filter(f => f && f.status !== "Played" && f.status !== "Full-Time" && f.status !== "Cancelled")
-        .sort((a,b) => new Date((a.date||"")+"T"+(a.time||"00:00")) - new Date((b.date||"")+"T"+(b.time||"00:00")));
-      const played = fixtures.filter(f => f && (f.status === "Played" || f.status === "Full-Time"))
-        .sort((a,b) => new Date((b.date||"")+"T"+(b.time||"00:00")) - new Date((a.date||"")+"T"+(a.time||"00:00"))).slice(0,5);
-      const empty = '<div class="fixture-empty"><div class="empty-ball">V</div><div><span class="small-label">NO UPCOMING MATCHES</span><h3>Nothing on the fixture list just yet.</h3><p>When the next match is confirmed, the details will appear here.</p></div></div>';
-      const dateLabel = f => { const d = new Date((f.date||"")+"T"+(f.time||"00:00")); return Number.isNaN(d.getTime()) ? escapeText(f.date||"Date to be confirmed") : escapeText(d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"})) + (f.time ? " · "+escapeText(f.time) : ""); };
-      const fixtureCard = f => '<article class="public-fixture-card"><div class="public-fixture-meta"><span class="small-label">'+escapeText(f.competition||"CLUB FIXTURE")+'</span><span>'+dateLabel(f)+'</span></div><div class="public-fixture-teams"><div class="public-fixture-team '+(f.side==="Away"?"muted":"")+'"><b>'+(f.side==="Away"?escapeText(f.opponent):"VERONA FC")+'</b><small>'+(f.side==="Away"?"AWAY":"HOME")+'</small></div><span class="public-fixture-vs">VS</span><div class="public-fixture-team '+(f.side==="Away"?"":"muted")+'"><b>'+(f.side==="Away"?"VERONA FC":escapeText(f.opponent))+'</b><small>'+(f.side==="Away"?"HOME":"AWAY")+'</small></div></div><div class="public-fixture-venue">'+escapeText(f.venue||"Venue to be confirmed")+'</div></article>';
-      const resultCard = f => '<article class="public-result-card"><div><span class="small-label">'+escapeText(f.competition||"MATCH RESULT")+'</span><p>'+dateLabel(f)+'</p></div><strong>VERONA FC <b>'+Number(f.veronaGoals!==undefined?f.veronaGoals:(f.side==='Away'?f.awayGoals:f.homeGoals)||0)+' – '+Number(f.opponentGoals!==undefined?f.opponentGoals:(f.side==='Away'?f.homeGoals:f.awayGoals)||0)+'</b> '+escapeText(f.opponent)+'</strong></article>';
-      host.innerHTML = upcoming.length ? upcoming.map(fixtureCard).join("") : empty;
-      const formHost = document.querySelector(".form-track");
-      if (formHost) formHost.innerHTML = played.length ? played.map(resultCard).join("") : '<div class="form-empty">No match results have been recorded yet.</div>';
-    } catch (error) {
-      console.warn("Public fixture preview unavailable:", error);
-      host.innerHTML = '<div class="fixture-empty"><div class="empty-ball">V</div><div><span class="small-label">FIXTURES UNAVAILABLE</span><h3>Match details could not be loaded.</h3><p>Please check again shortly.</p></div></div>';
-    }
-  }
 
-  function renderPublicEvents() {
+function renderPublicFixtures(){
+ const host=document.getElementById("publicFixturesList");if(!host)return;
+ try{
+  const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}"),fixtures=Array.isArray(data.fixtures)?data.fixtures:[],matches=Array.isArray(data.matches)?data.matches:[],profiles=Array.isArray(data.timeProfiles)?data.timeProfiles:[];
+  const live=matches.filter(m=>["LIVE","Half-Time"].includes(m.status)),liveIds=new Set(live.map(m=>m.fixtureId));
+  const upcoming=fixtures.filter(f=>f&&!liveIds.has(f.id)&&!["Played","Full-Time","Cancelled"].includes(f.status)).sort((a,b)=>new Date((a.date||"")+"T"+(a.time||"00:00"))-new Date((b.date||"")+"T"+(b.time||"00:00")));
+  const played=fixtures.filter(f=>f&&f.status==="Played").sort((a,b)=>new Date((b.date||"")+"T"+(b.time||"00:00"))-new Date((a.date||"")+"T"+(a.time||"00:00"))).slice(0,5);
+  const dateLabel=f=>{const d=new Date((f.date||"")+"T"+(f.time||"00:00"));return Number.isNaN(d.getTime())?escapeText(f.date||"Date to be confirmed"):escapeText(d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"}))+(f.time?" · "+escapeText(f.time):"");};
+  const liveCard=m=>{const f=fixtures.find(x=>x.id===m.fixtureId);if(!f)return "";const c=m.clock||{},p=profiles.find(x=>x.id===m.timeProfileId),elapsed=Number(c.elapsed||0)+(c.running&&c.updatedAt?Math.floor((Date.now()-c.updatedAt)/1000):0),add=Number(p?.additionalTimeMinutes||0),base=c.phase==="Second Half"?Number(p?.firstHalfMinutes||45)+add:c.phase==="Extra Time"?Number(p?.firstHalfMinutes||45)+Number(p?.secondHalfMinutes||45)+2*add:0,minute=Math.max(1,Math.ceil(base+elapsed/60)),label=c.phase==="Half-Time"&&c.breakEndsAt?"HALF-TIME BREAK · "+Math.ceil(Math.max(0,c.breakEndsAt-Date.now())/60000)+" MIN LEFT":c.phase.toUpperCase()+" · "+minute+"′";return '<article class="public-fixture-card public-live-card"><div class="public-fixture-meta"><span class="public-live-pill">● LIVE</span><span>'+dateLabel(f)+'</span></div><div class="public-fixture-teams"><div class="public-fixture-team"><b>VERONA FC</b><small>VERONA</small></div><strong class="public-live-score">'+Number(m.veronaGoals||0)+' – '+Number(m.opponentGoals||0)+'</strong><div class="public-fixture-team"><b>'+escapeText(f.opponent)+'</b><small>OPPOSITION</small></div></div><div class="public-fixture-venue">'+escapeText(f.competition||"MATCH")+' · '+label+'</div></article>';};
+  const card=f=>'<article class="public-fixture-card"><div class="public-fixture-meta"><span class="small-label">'+escapeText(f.competition||"CLUB FIXTURE")+'</span><span>'+dateLabel(f)+'</span></div><div class="public-fixture-teams"><div class="public-fixture-team '+(f.side==="Away"?"muted":"")+'"><b>'+(f.side==="Away"?escapeText(f.opponent):"VERONA FC")+'</b><small>'+(f.side==="Away"?"AWAY":"HOME")+'</small></div><span class="public-fixture-vs">VS</span><div class="public-fixture-team '+(f.side==="Away"?"":"muted")+'"><b>'+(f.side==="Away"?"VERONA FC":escapeText(f.opponent))+'</b><small>'+(f.side==="Away"?"HOME":"AWAY")+'</small></div></div><div class="public-fixture-venue">'+escapeText(f.venue||"Venue to be confirmed")+'</div></article>';
+  const result=f=>'<article class="public-result-card"><div><span class="small-label">'+escapeText(f.competition||"MATCH RESULT")+'</span><p>'+dateLabel(f)+'</p></div><strong>VERONA FC <b>'+Number(f.veronaGoals!==undefined?f.veronaGoals:(f.side==="Away"?f.awayGoals:f.homeGoals)||0)+' – '+Number(f.opponentGoals!==undefined?f.opponentGoals:(f.side==="Away"?f.homeGoals:f.awayGoals)||0)+'</b> '+escapeText(f.opponent)+'</strong></article>';
+  const empty='<div class="fixture-empty"><div class="empty-ball">V</div><div><span class="small-label">NO UPCOMING MATCHES</span><h3>Nothing on the fixture list just yet.</h3><p>When the next match is confirmed, the details will appear here.</p></div></div>';
+  host.innerHTML=live.map(liveCard).join("")+upcoming.map(card).join("")+(!live.length&&!upcoming.length?empty:"");
+  const formHost=document.querySelector(".form-track");if(formHost)formHost.innerHTML=played.length?played.map(result).join(""):'<div class="form-empty">No match results have been recorded yet.</div>';
+ }catch(error){console.warn("Public fixture preview unavailable:",error);}
+}
+
+    function renderPublicEvents() {
     const host = document.getElementById("publicEventsList");
     if (!host) return;
     try {
