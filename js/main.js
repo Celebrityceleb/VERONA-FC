@@ -67,7 +67,7 @@ function startSquadCarousel(viewport,track){
   cards.forEach((card,index)=>{const d=Math.abs(card.offsetLeft+card.offsetWidth/2-centre);if(d<best){best=d;current=index;}});
   const next=cards[(current+1)%cards.length];
   viewport.scrollTo({left:next.offsetLeft-(viewport.clientWidth-next.offsetWidth)/2,behavior:"smooth"});
- },2000);
+ },3000);
 }
 
 function renderPublicFixtures(){
