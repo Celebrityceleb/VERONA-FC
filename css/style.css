@@ -158,3 +158,18 @@ body.gallery-viewer-open{overflow:hidden}
 body.commentary-modal-open{overflow:hidden}
 .classic-event-note .classic-event-icon{background:#f6f1e4;color:#a17e37}
 @media(max-width:650px){.public-match-archive-grid{grid-template-columns:1fr}.public-archive-match{align-items:flex-start;flex-direction:column}.public-archive-button{width:100%}.public-commentary-modal{padding:8px}.public-commentary-dialog{max-height:94vh}.public-commentary-modal-head{padding:15px}.public-commentary-dialog .classic-timeline{padding-left:7px;padding-right:7px}}
+
+.match-note-composer{margin:18px 0;padding:17px;background:#f7f8fa;border:1px solid #e1e6eb;border-left:3px solid #b49350}
+.match-note-composer h3{margin:0 0 12px;color:#182b43;font:800 19px "Barlow Condensed";letter-spacing:.8px}
+.match-note-composer .field{margin-bottom:10px}
+.match-note-composer textarea,.match-note-composer select{width:100%;min-height:42px;padding:10px;border:1px solid #d8dee5;background:#fff;color:#25364a}
+.match-note-composer textarea{resize:vertical}
+.match-note-composer button{margin-top:4px}
+.classic-event-phase{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:13px 0;min-height:72px}
+.classic-event-phase .classic-event-minute{position:static;grid-column:auto;grid-row:auto;min-width:36px;padding:3px 8px;background:#f7f8fa;border-color:#e5e9ed}
+.classic-phase-announcement{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:90%;padding:9px 20px;border:1px solid #e7d8ad;border-radius:5px;background:linear-gradient(135deg,#fbf8ef,#f2ead7);text-align:center}
+.classic-phase-announcement span{font-size:7px;font-weight:900;letter-spacing:1.2px;color:#9b8048}
+.classic-phase-announcement strong{font:900 14px "Barlow Condensed";letter-spacing:1.2px;color:#1a2d45}
+.public-result-card{position:relative;flex-wrap:wrap}
+.public-result-card .public-archive-button{margin-top:9px;margin-left:auto}
+@media(max-width:650px){.public-result-card .public-archive-button{width:100%;margin:8px 0 0}.match-note-composer{padding:13px}}
