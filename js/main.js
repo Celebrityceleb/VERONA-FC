@@ -37,12 +37,12 @@ function renderPublicSquad(){
   const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}");
   const players=(Array.isArray(data.players)?data.players:[]).filter(p=>p&&String(p.status||"").toLowerCase()==="active");
   const coaches=(Array.isArray(data.coaches)?data.coaches:[]).filter(c=>c&&String(c.status||"").toLowerCase()==="active");
-  const director='<article class="squad-person-card director-card"><div class="squad-person-photo director-photo"><span class="squad-crest">VFC</span><span class="squad-card-tag">CLUB LEADERSHIP</span></div><div class="squad-person-info"><span class="squad-person-role">DIRECTOR</span><h3>Club Director</h3><p>VERONA FC</p></div></article>';
-  const coachCards=coaches.map(c=>'<article class="squad-person-card coach-card"><div class="squad-person-photo">'+(c.photoData?'<img src="'+escapeText(c.photoData)+'" alt="'+escapeText(c.name||"Coach")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">COACHING STAFF</span></div><div class="squad-person-info"><span class="squad-person-role">'+escapeText(c.role||"COACH")+'</span><h3>'+escapeText(c.name||"Coach")+'</h3><p>VERONA FC</p></div></article>').join("");
-  const playerCards=players.map(p=>'<article class="squad-person-card player-card"><div class="squad-person-photo">'+(p.photoData?'<img src="'+escapeText(p.photoData)+'" alt="'+escapeText(p.name||"Player")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">FIRST TEAM</span>'+(p.number!==""&&p.number!==null&&p.number!==undefined?'<span class="squad-jersey">'+escapeText(p.number)+'</span>':"")+'</div><div class="squad-person-info"><span class="squad-person-role">'+escapeText(p.position||"PLAYER")+'</span><h3>'+escapeText(p.name||"Player")+'</h3><p>'+escapeText(p.nationality||"VERONA FC")+'</p></div></article>').join("");
-  const cards=director+coachCards+playerCards;
+  const director='<article class="squad-person-card director-card"><div class="squad-card-shell"><div class="squad-person-photo director-photo"><span class="squad-crest">VFC</span><span class="squad-card-tag">CLUB LEADERSHIP</span></div><div class="squad-card-name"><span>DIRECTOR</span><h3>Club Director</h3></div><div class="squad-card-details"><span class="squad-detail-chip">VERONA FC</span><span class="squad-detail-chip">CLUB MANAGEMENT</span></div></div></article>';
+  const coachCards=coaches.map(c=>'<article class="squad-person-card coach-card"><div class="squad-card-shell"><div class="squad-person-photo">'+(c.photoData?'<img src="'+escapeText(c.photoData)+'" alt="'+escapeText(c.name||"Coach")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">COACHING STAFF</span></div><div class="squad-card-name"><span>VERONA FC STAFF</span><h3>'+escapeText(c.name||"Coach")+'</h3></div><div class="squad-card-details"><span class="squad-detail-chip">'+escapeText(c.role||"COACH")+'</span></div></div></article>').join("");
+  const playerCards=players.map(p=>'<article class="squad-person-card player-card"><div class="squad-card-shell"><div class="squad-person-photo">'+(p.photoData?'<img src="'+escapeText(p.photoData)+'" alt="'+escapeText(p.name||"Player")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">FIRST TEAM</span></div><div class="squad-card-name"><span>'+escapeText(p.position||"PLAYER")+'</span><h3>'+escapeText(p.name||"Player")+'</h3></div><div class="squad-card-details"><span class="squad-detail-chip">'+escapeText(p.nationality||"VERONA FC")+'</span><span class="squad-detail-chip">'+escapeText(p.position||"PLAYER")+'</span>'+(p.number!==""&&p.number!==null&&p.number!==undefined?'<span class="squad-detail-number">#'+escapeText(p.number)+'</span>':"")+'</div></div></article>').join("");
   if(!coaches.length&&!players.length){track.innerHTML='<div class="player-empty"><div class="player-empty-mark">V</div><h3>THE VERONA FAMILY.</h3><p>Club leadership, coaches and active player profiles will appear here as they are added.</p><a class="text-link" href="login.html">GO TO MEMBERS LOGIN ↗</a></div>';stopSquadCarousel();return;}
-  track.innerHTML=cards;
+  track.innerHTML=director+coachCards+playerCards;
+  const first=track.querySelector(".squad-person-card");if(first)viewport.scrollLeft=first.offsetLeft-(viewport.clientWidth-first.offsetWidth)/2;
   startSquadCarousel(viewport,track);
  }catch(error){console.warn("Public squad preview unavailable:",error);}
 }
@@ -52,25 +52,22 @@ function startSquadCarousel(viewport,track){
  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  let paused=false;
  const pause=()=>{paused=true;if(squadResumeTimer)clearTimeout(squadResumeTimer);squadResumeTimer=setTimeout(()=>{paused=false;},5500);};
- viewport.onmouseenter=()=>{paused=true;};
- viewport.onmouseleave=()=>{paused=false;};
- viewport.onfocus=()=>{paused=true;};
- viewport.onblur=()=>{paused=false;};
- viewport.ontouchstart=pause;
- viewport.onwheel=pause;
+ viewport.onmouseenter=()=>{paused=true;};viewport.onmouseleave=()=>{paused=false;};
+ viewport.onfocus=()=>{paused=true;};viewport.onblur=()=>{paused=false;};
+ viewport.ontouchstart=pause;viewport.onwheel=pause;
  viewport.onpointerdown=e=>{if(e.pointerType==="mouse"){squadDrag={x:e.clientX,left:viewport.scrollLeft};viewport.classList.add("is-dragging");}};
  viewport.onpointermove=e=>{if(!squadDrag)return;viewport.scrollLeft=squadDrag.left-(e.clientX-squadDrag.x);};
  const release=()=>{if(squadDrag){squadDrag=null;viewport.classList.remove("is-dragging");pause();}};
  viewport.onpointerup=release;viewport.onpointercancel=release;
  squadAutoTimer=setInterval(()=>{
   if(paused||squadDrag||document.hidden)return;
-  const card=track.querySelector(".squad-person-card");if(!card)return;
-  const step=card.getBoundingClientRect().width+16;
-  const end=viewport.scrollWidth-viewport.clientWidth;
-  if(end<=2)return;
-  if(viewport.scrollLeft>=end-8){viewport.scrollTo({left:0,behavior:"smooth"});}
-  else viewport.scrollBy({left:step,behavior:"smooth"});
- },4200);
+  const cards=[...track.querySelectorAll(".squad-person-card")];if(cards.length<2)return;
+  const centre=viewport.scrollLeft+viewport.clientWidth/2;
+  let current=0,best=Infinity;
+  cards.forEach((card,index)=>{const d=Math.abs(card.offsetLeft+card.offsetWidth/2-centre);if(d<best){best=d;current=index;}});
+  const next=cards[(current+1)%cards.length];
+  viewport.scrollTo({left:next.offsetLeft-(viewport.clientWidth-next.offsetWidth)/2,behavior:"smooth"});
+ },2000);
 }
 
 function renderPublicFixtures(){
