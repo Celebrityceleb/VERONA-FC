@@ -16,16 +16,62 @@
   let publicEventTicker = null;
   renderPublicEvents();
   renderPublicFixtures();
+  renderPublicSquad();
   setInterval(renderPublicFixtures,1000);
   window.addEventListener("storage", event => {
-    if (event.key === "verona_fc_management_preview_v4") renderPublicEvents();
+    if (event.key === "verona_fc_management_preview_v4") { renderPublicEvents(); renderPublicSquad(); }
   });
-  window.addEventListener("pageshow", () => { renderPublicEvents(); renderPublicFixtures(); });
+  window.addEventListener("pageshow", () => { renderPublicEvents(); renderPublicFixtures(); renderPublicSquad(); });
   window.addEventListener("storage", event => {
     if (event.key === "verona_fc_management_preview_v4") renderPublicFixtures();
   });
-  window.addEventListener("verona:data-updated", renderPublicFixtures);
+  window.addEventListener("verona:data-updated", () => { renderPublicFixtures(); renderPublicSquad(); });
 
+
+
+let squadAutoTimer=null,squadResumeTimer=null,squadDrag=null;
+function renderPublicSquad(){
+ const track=document.getElementById("playerTrack"),viewport=document.getElementById("playerViewport");
+ if(!track||!viewport)return;
+ try{
+  const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}");
+  const players=(Array.isArray(data.players)?data.players:[]).filter(p=>p&&String(p.status||"").toLowerCase()==="active");
+  const coaches=(Array.isArray(data.coaches)?data.coaches:[]).filter(c=>c&&String(c.status||"").toLowerCase()==="active");
+  const director='<article class="squad-person-card director-card"><div class="squad-person-photo director-photo"><span class="squad-crest">VFC</span><span class="squad-card-tag">CLUB LEADERSHIP</span></div><div class="squad-person-info"><span class="squad-person-role">DIRECTOR</span><h3>Club Director</h3><p>VERONA FC</p></div></article>';
+  const coachCards=coaches.map(c=>'<article class="squad-person-card coach-card"><div class="squad-person-photo">'+(c.photoData?'<img src="'+escapeText(c.photoData)+'" alt="'+escapeText(c.name||"Coach")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">COACHING STAFF</span></div><div class="squad-person-info"><span class="squad-person-role">'+escapeText(c.role||"COACH")+'</span><h3>'+escapeText(c.name||"Coach")+'</h3><p>VERONA FC</p></div></article>').join("");
+  const playerCards=players.map(p=>'<article class="squad-person-card player-card"><div class="squad-person-photo">'+(p.photoData?'<img src="'+escapeText(p.photoData)+'" alt="'+escapeText(p.name||"Player")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">FIRST TEAM</span>'+(p.number!==""&&p.number!==null&&p.number!==undefined?'<span class="squad-jersey">'+escapeText(p.number)+'</span>':"")+'</div><div class="squad-person-info"><span class="squad-person-role">'+escapeText(p.position||"PLAYER")+'</span><h3>'+escapeText(p.name||"Player")+'</h3><p>'+escapeText(p.nationality||"VERONA FC")+'</p></div></article>').join("");
+  const cards=director+coachCards+playerCards;
+  if(!coaches.length&&!players.length){track.innerHTML='<div class="player-empty"><div class="player-empty-mark">V</div><h3>THE VERONA FAMILY.</h3><p>Club leadership, coaches and active player profiles will appear here as they are added.</p><a class="text-link" href="login.html">GO TO MEMBERS LOGIN ↗</a></div>';stopSquadCarousel();return;}
+  track.innerHTML=cards;
+  startSquadCarousel(viewport,track);
+ }catch(error){console.warn("Public squad preview unavailable:",error);}
+}
+function stopSquadCarousel(){if(squadAutoTimer)clearInterval(squadAutoTimer);if(squadResumeTimer)clearTimeout(squadResumeTimer);squadAutoTimer=null;squadResumeTimer=null;}
+function startSquadCarousel(viewport,track){
+ stopSquadCarousel();
+ if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ let paused=false;
+ const pause=()=>{paused=true;if(squadResumeTimer)clearTimeout(squadResumeTimer);squadResumeTimer=setTimeout(()=>{paused=false;},5500);};
+ viewport.onmouseenter=()=>{paused=true;};
+ viewport.onmouseleave=()=>{paused=false;};
+ viewport.onfocus=()=>{paused=true;};
+ viewport.onblur=()=>{paused=false;};
+ viewport.ontouchstart=pause;
+ viewport.onwheel=pause;
+ viewport.onpointerdown=e=>{if(e.pointerType==="mouse"){squadDrag={x:e.clientX,left:viewport.scrollLeft};viewport.classList.add("is-dragging");}};
+ viewport.onpointermove=e=>{if(!squadDrag)return;viewport.scrollLeft=squadDrag.left-(e.clientX-squadDrag.x);};
+ const release=()=>{if(squadDrag){squadDrag=null;viewport.classList.remove("is-dragging");pause();}};
+ viewport.onpointerup=release;viewport.onpointercancel=release;
+ squadAutoTimer=setInterval(()=>{
+  if(paused||squadDrag||document.hidden)return;
+  const card=track.querySelector(".squad-person-card");if(!card)return;
+  const step=card.getBoundingClientRect().width+16;
+  const end=viewport.scrollWidth-viewport.clientWidth;
+  if(end<=2)return;
+  if(viewport.scrollLeft>=end-8){viewport.scrollTo({left:0,behavior:"smooth"});}
+  else viewport.scrollBy({left:step,behavior:"smooth"});
+ },4200);
+}
 
 function renderPublicFixtures(){
  const host=document.getElementById("publicFixturesList");if(!host)return;
@@ -84,9 +130,5 @@ function renderPublicFixtures(){
   }
   function escapeText(value) { return String(value ?? "").replace(/[&<>"\']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","\'":"&#39;"}[c])); }
 
-  // The controls are ready for management-fed collections.
-  // Empty states remain visible until the club publishes player and gallery records.
-  ["playerPrev", "playerNext", "galleryPrev", "galleryNext"].forEach(id => {
-    document.getElementById(id)?.addEventListener("click", () => {});
-  });
+  // Gallery navigation remains reserved for the gallery viewer; squad navigation is swipe/drag only.
 })();
