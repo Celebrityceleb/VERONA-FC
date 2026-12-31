@@ -104,3 +104,6 @@ html{scroll-behavior:smooth;scroll-padding-top:85px}body{margin:0;background:var
 .squad-detail-number{display:none!important}
 .squad-foot-icon{width:37px;height:29px;color:#f1e0aa}
 .squad-foot-icon svg{width:36px;height:26px}
+
+/* Preferred-foot icons intentionally removed from public squad cards */
+.squad-foot-icon{display:none!important}
