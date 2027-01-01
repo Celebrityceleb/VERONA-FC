@@ -272,7 +272,7 @@ document.addEventListener("click",event=>{const button=event.target.closest("[da
 
 
   const ANNOUNCEMENT_READ_KEY="verona_fc_announcement_reads_v1";
-  function getPublicAnnouncements(){try{const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}");return (Array.isArray(data.announcements)?data.announcements:[]).filter(a=>a&&a.status==="Published"&&a.title&&a.message).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.publishedAt||b.createdAt||0)-new Date(a.publishedAt||a.createdAt||0));}catch(e){return [];}}
+  function getPublicAnnouncements(){try{const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}");return (Array.isArray(data.announcements)?data.announcements:[]).filter(a=>a&&a.status==="Published"&&["Public","Both"].includes(a.audience||"Both")&&a.title&&a.message).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.publishedAt||b.createdAt||0)-new Date(a.publishedAt||a.createdAt||0));}catch(e){return [];}}
   function getReadAnnouncements(){try{const value=JSON.parse(localStorage.getItem(ANNOUNCEMENT_READ_KEY)||"[]");return Array.isArray(value)?value:[];}catch(e){return [];}}
   function renderPublicAnnouncements(){
     const bell=document.getElementById("announcementBell"),count=document.getElementById("announcementUnreadCount"),list=document.getElementById("publicAnnouncementList"),detail=document.getElementById("publicAnnouncementDetail"),panel=document.getElementById("publicAnnouncementPanel");
