@@ -113,7 +113,7 @@ function closePublicPlayerProfile(){
 }
 function openPublicStaffProfile(type,staffId){
  const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}");
- const person=type==="director"?data.director:(data.coaches||[]).find(c=>c&&c.id===staffId&&String(c.status||"").toLowerCase()==="active");
+ const person=type==="director"?(data.director||{name:"Club Director",role:"Club Director"}):(data.coaches||[]).find(c=>c&&c.id===staffId&&String(c.status||"").toLowerCase()==="active");
  if(!person)return;
  let modal=document.getElementById("publicPlayerModal");
  if(!modal){modal=document.createElement("div");modal.id="publicPlayerModal";modal.className="public-player-modal";modal.innerHTML='<div class="public-player-backdrop" data-close-player-profile></div><section class="public-player-dialog" role="dialog" aria-modal="true" aria-labelledby="publicPlayerName"><button type="button" class="public-player-close" data-close-player-profile aria-label="Close profile">×</button><div class="public-player-profile-content"></div></section>';document.body.appendChild(modal);}
