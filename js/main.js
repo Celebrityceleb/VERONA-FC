@@ -92,8 +92,10 @@ function renderPublicFixtures(){
  const host=document.getElementById("publicFixturesList");if(!host)return;
  try{
   const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}"),fixtures=Array.isArray(data.fixtures)?data.fixtures:[],matches=Array.isArray(data.matches)?data.matches:[],profiles=Array.isArray(data.timeProfiles)?data.timeProfiles:[];
-  const live=matches.filter(m=>["LIVE","Half-Time","Awaiting Finalisation"].includes(m.status)),recentlyFinished=matches.filter(m=>m.status==="Full-Time"&&m.finalisedAt&&Date.now()-Number(m.finalisedAt)<=600000),displayLive=[...live,...recentlyFinished.filter(m=>!live.some(x=>x.id===m.id))],liveIds=new Set(displayLive.map(m=>m.fixtureId));
-  const upcoming=fixtures.filter(f=>f&&!liveIds.has(f.id)&&!["Played","Full-Time","Cancelled"].includes(f.status)).sort((a,b)=>new Date((a.date||"")+"T"+(a.time||"00:00"))-new Date((b.date||"")+"T"+(b.time||"00:00")));
+  const live=matches.filter(m=>["LIVE","Half-Time","Awaiting Finalisation"].includes(m.status));
+  const upcoming=fixtures.filter(f=>f&&!["Played","Full-Time","Cancelled"].includes(f.status)).sort((a,b)=>new Date((a.date||"")+"T"+(a.time||"00:00"))-new Date((b.date||"")+"T"+(b.time||"00:00")));
+  const recentlyFinished=upcoming.length?[]:matches.filter(m=>m.status==="Full-Time"&&m.finalisedAt&&Date.now()-Number(m.finalisedAt)<=600000);
+  const displayLive=[...live,...recentlyFinished.filter(m=>!live.some(x=>x.id===m.id))],liveIds=new Set(displayLive.map(m=>m.fixtureId));
   const played=fixtures.filter(f=>f&&f.status==="Played").sort((a,b)=>new Date((b.date||"")+"T"+(b.time||"00:00"))-new Date((a.date||"")+"T"+(a.time||"00:00")));
   const dateLabel=f=>{const d=new Date((f.date||"")+"T"+(f.time||"00:00"));return Number.isNaN(d.getTime())?escapeText(f.date||"Date to be confirmed"):escapeText(d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"}))+(f.time?" · "+escapeText(f.time):"");};
   const liveCard=m=>{
