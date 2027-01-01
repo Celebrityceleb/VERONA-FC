@@ -29,7 +29,7 @@
 
 
 
-let squadAutoTimer=null,squadResumeTimer=null,squadDrag=null;
+var squadAutoTimer=null,squadResumeTimer=null,squadDrag=null;
 function renderPublicSquad(){
  const track=document.getElementById("playerTrack"),viewport=document.getElementById("playerViewport");
  if(!track||!viewport)return;
@@ -121,7 +121,7 @@ function renderPublicFixtures(){
   const empty='<div class="fixture-empty"><div class="empty-ball">V</div><div><span class="small-label">NO UPCOMING MATCHES</span><h3>Nothing on the fixture list just yet.</h3><p>When the next match is confirmed, the details will appear here.</p></div></div>';
   
   host.innerHTML=displayLive.map(liveCard).join("")+upcoming.map(card).join("")+(!displayLive.length&&!upcoming.length?empty:"");
-  const formHost=document.querySelector(".form-track");if(formHost)formHost.innerHTML=played.length?played.slice(0,5).map(result).join(""):'<div class="form-empty">No match results have been recorded yet.</div>';const archiveHost=document.getElementById("formCommentaryArchive");if(archiveHost)archiveHost.innerHTML=played.length?'<label for="formCommentarySelect">SELECT A PREVIOUS MATCH</label><div class="form-archive-controls"><select id="formCommentarySelect" aria-label="Select a previous match"><option value="">Choose a played match</option>'+played.map(f=>'<option value="'+escapeText(f.id)+'">VERONA FC vs '+escapeText(f.opponent)+' · '+dateLabel(f)+'</option>').join("")+'</select><button type="button" class="public-archive-button" data-open-selected-commentary disabled>VIEW COMMENTARY ↗</button></div>':'<p class="form-archive-empty">Match commentary will be available here after a match has been played and recorded.</p>';
+  const formHost=document.querySelector(".form-track");if(formHost)formHost.innerHTML=played.length?played.slice(0,5).map(result).join(""):'<div class="form-empty">No match results have been recorded yet.</div>';const archiveHost=document.getElementById("formCommentaryArchive"),archiveSignature=played.map(f=>String(f.id)).join("|");if(archiveHost&&archiveHost.dataset.signature!==archiveSignature){const selectedId=document.getElementById("formCommentarySelect")?.value||"";archiveHost.innerHTML=played.length?'<label for="formCommentarySelect">SELECT A PREVIOUS MATCH</label><div class="form-archive-controls"><select id="formCommentarySelect" aria-label="Select a previous match"><option value="">Choose a played match</option>'+played.map(f=>'<option value="'+escapeText(f.id)+'">VERONA FC vs '+escapeText(f.opponent)+' · '+dateLabel(f)+'</option>').join("")+'</select><button type="button" class="public-archive-button" data-open-selected-commentary disabled>VIEW COMMENTARY ↗</button></div>':'<p class="form-archive-empty">Match commentary will be available here after a match has been played and recorded.</p>';archiveHost.dataset.signature=archiveSignature;const picker=document.getElementById("formCommentarySelect");if(picker&&selectedId&&played.some(f=>String(f.id)===selectedId)){picker.value=selectedId;const button=archiveHost.querySelector("[data-open-selected-commentary]");if(button)button.disabled=false;}}
  }catch(error){console.warn("Public fixture preview unavailable:",error);}
 }
 
