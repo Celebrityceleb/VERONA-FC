@@ -147,8 +147,9 @@ function playerPerformanceRecords(){
  });
  return [...records.values()];
 }
+function rankPlayersByAppearances(records){return records.slice().sort((a,b)=>b.appearances-a.appearances||a.player.name.localeCompare(b.player.name));}
 function performancePage(){
- const all=playerPerformanceRecords(),ranked=all.slice().sort((a,b)=>b.goals-a.goals||b.assists-a.assists),assistRank=all.slice().sort((a,b)=>b.assists-a.assists),appearanceRank=all.slice().sort((a,b)=>b.appearances-a.appearances);
+ const all=playerPerformanceRecords(),ranked=all.slice().sort((a,b)=>b.goals-a.goals||b.assists-a.assists),assistRank=all.slice().sort((a,b)=>b.assists-a.assists),appearanceRank=rankPlayersByAppearances(all);
  const active=all.filter(r=>r.appearances||r.goals||r.assists||r.yellowCards||r.redCards);
  if(!selectedPerformancePlayerId||!all.some(r=>r.player.id===selectedPerformancePlayerId))selectedPerformancePlayerId=active[0]?.player.id||all[0]?.player.id||null;
  const selected=all.find(r=>r.player.id===selectedPerformancePlayerId)||null;
@@ -184,7 +185,7 @@ function statisticsPage(){
  const conceded=matches.reduce((n,m)=>n+Number(m.opponentGoals||0),0);
  const goalDifference=scored-conceded;
  const top=(key)=>perf.slice().sort((a,b)=>b[key]-a[key]||b.appearances-a.appearances||a.player.name.localeCompare(b.player.name))[0]||null;
- const scorer=top("goals"),assister=top("assists"),appearance=top("appearances");
+ const scorer=top("goals"),assister=top("assists"),appearance=rankPlayersByAppearances(perf)[0]||null;
  const leader=(r,key,label)=>r&&r[key]>0?'<div class="performance-leader">'+avatar(r.player)+'<div><b>'+esc(r.player.name)+'</b><small>'+esc(r.player.position||"Player")+'</small></div><strong>'+r[key]+'<small>'+label+'</small></strong></div>':'<p class="performance-empty-small">No records yet</p>';
  const ranked=perf.slice().sort((a,b)=>b.goals-a.goals||b.assists-a.assists||b.appearances-a.appearances||a.player.name.localeCompare(b.player.name));
  const rows=ranked.map(r=>'<tr><td><div class="person-cell">'+avatar(r.player)+'<span><b class="record-name">'+esc(r.player.name)+'</b><small class="record-sub">#'+esc(r.player.number||"—")+' · '+esc(r.player.position||"Player")+'</small></span></div></td><td>'+r.appearances+'</td><td>'+r.starts+'</td><td>'+r.substituteAppearances+'</td><td><b class="performance-goals">'+r.goals+'</b></td><td>'+r.assists+'</td><td>'+r.yellowCards+'</td><td>'+r.redCards+'</td></tr>').join("");
