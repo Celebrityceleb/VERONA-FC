@@ -52,7 +52,7 @@ function renderPublicSquad(){
 }
 function stopSquadCarousel(){if(squadAutoTimer)clearInterval(squadAutoTimer);if(squadResumeTimer)clearTimeout(squadResumeTimer);squadAutoTimer=null;squadResumeTimer=null;}
 function startSquadCarousel(viewport,track){
- stopSquadCarousel();if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ stopSquadCarousel();
  let paused=false,moving=false;
  const pause=()=>{paused=true;if(squadResumeTimer)clearTimeout(squadResumeTimer);squadResumeTimer=setTimeout(()=>paused=false,4500);};
  viewport.onmouseenter=()=>paused=true;viewport.onmouseleave=()=>paused=false;viewport.onfocusin=()=>paused=true;viewport.onfocusout=()=>paused=false;viewport.ontouchstart=pause;viewport.onwheel=pause;
@@ -61,6 +61,7 @@ function startSquadCarousel(viewport,track){
  const release=()=>{if(squadDrag){squadDrag=null;viewport.classList.remove("is-dragging");pause();}};viewport.onpointerup=release;viewport.onpointercancel=release;
  track.querySelectorAll(".squad-loop-clone").forEach(card=>card.remove());const first=track.querySelector(".squad-person-card");if(!first)return;
  const clone=first.cloneNode(true);clone.classList.add("squad-loop-clone");clone.setAttribute("aria-hidden","true");clone.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));track.appendChild(clone);
+ clone.style.marginRight=Math.max(0,(viewport.clientWidth-clone.getBoundingClientRect().width)/2-15)+"px";
  const target=card=>{const v=viewport.getBoundingClientRect(),r=card.getBoundingClientRect();return viewport.scrollLeft+r.left-v.left-(viewport.clientWidth-r.width)/2;};
  const centred=()=>{const mid=viewport.getBoundingClientRect().left+viewport.clientWidth/2;let found=null,best=Infinity;track.querySelectorAll(".squad-person-card").forEach(card=>{const r=card.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-mid);if(d<best){best=d;found=card;}});return found;};
  squadAutoTimer=setInterval(()=>{if(paused||squadDrag||moving||document.hidden)return;const cards=[...track.querySelectorAll(".squad-person-card")],current=centred();if(!current)return;if(current===clone){moving=true;viewport.style.scrollBehavior="auto";viewport.scrollLeft=target(first);requestAnimationFrame(()=>{viewport.style.scrollBehavior="";moving=false;});return;}const next=cards[cards.indexOf(current)+1]||clone;moving=true;viewport.scrollTo({left:target(next),behavior:"smooth"});setTimeout(()=>moving=false,850);},3000);
@@ -82,8 +83,8 @@ function publicPhaseEvents(m,profile,clock){
  const events=(m.events||[]).filter(e=>e.type!=="Match Phase").slice(),add=(phase,label,minute)=>events.push({id:"public-phase-"+phase,type:"Match Phase",phase,team:"Neutral",minute,notes:label,createdAt:0});
  const p=clock.phase,first=Number(profile?.firstHalfMinutes||0),second=Number(profile?.secondHalfMinutes||0),extra=Number(profile?.extraTimeMinutes||0),a=Number(profile?.additionalTimeMinutes||0);
  if(p!=="Not started")add("Kick-off","kick off",0);
- if(["Half-Time","Second Half","Full-Time"].includes(p))add("Half-Time","half time",first+a);
- if(["Second Half","Full-Time"].includes(p))add("Second Half","second half",first+a);
+ if(["Half-Time","Second Half","Extra Time","Full-Time"].includes(p))add("Half-Time","half time",first+a);
+ if(["Second Half","Extra Time","Full-Time"].includes(p))add("Second Half","second half",first+a);
  if(p==="Full-Time")add("Full-Time","full time",first+a+second+a+extra+a);
  return events.sort((x,y)=>Number(x.minute||0)-Number(y.minute||0)||Number(x.createdAt||0)-Number(y.createdAt||0));
 }
@@ -102,7 +103,7 @@ function renderPublicFixtures(){
    const phaseLabel=phase==="First Half"?"FIRST HALF":phase==="Second Half"?"SECOND HALF":phase==="Extra Time"?"EXTRA TIME":phase==="Half-Time"?"HALF TIME":phase==="Full-Time"?"FULL TIME":phase.toUpperCase();
    const status=phase==="Full-Time"?"FULL TIME":"LIVE";
    const events=publicPhaseEvents(m,profile,clock).map(e=>{
-    if(e.type==="Match Phase")return '<div class="classic-event classic-event-phase"><span class="classic-event-minute">'+(Number(e.minute||0)>0?Number(e.minute)+'′':"—")+'</span><div class="classic-phase-announcement"><strong>'+escapeText(e.notes||e.phase||"MATCH UPDATE")+'</strong></div></div>';
+    if(e.type==="Match Phase")return '<div class="classic-event classic-event-phase"><div class="classic-phase-announcement"><strong>'+escapeText(e.notes||e.phase||"MATCH UPDATE")+'</strong></div></div>';
     const player=(data.players||[]).find(x=>x.id===e.playerId),assist=(data.players||[]).find(x=>x.id===e.assistPlayerId),off=(data.players||[]).find(x=>x.id===e.playerOffId),on=(data.players||[]).find(x=>x.id===e.playerOnId),side=e.team==="Verona FC"?"verona":"opponent";let icon="",headline="",detail="";
     if(e.type==="Goal"){icon="⚽";headline=escapeText(player?.name||"Goal scorer");detail=assist?"<small>👟 "+escapeText(assist.name)+"</small>":"";}
     else if(e.type==="Yellow Card"){icon="🟨";headline=escapeText(player?.name||"Player")+" · Yellow card";}
@@ -130,13 +131,13 @@ function openPublicMatchCommentary(fixtureId){
   const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}"),fixture=(data.fixtures||[]).find(f=>f.id===fixtureId),match=(data.matches||[]).find(m=>m.fixtureId===fixtureId);
   if(!fixture||!match)return;
   const events=(match.events||[]).filter(e=>e.type!=="Match Phase"||["Kick-off","Half-Time","Second Half","Full-Time"].includes(e.phase)).slice().sort((a,b)=>Number(a.minute||0)-Number(b.minute||0)||Number(a.createdAt||0)-Number(b.createdAt||0)).map(e=>{
-   if(e.type==="Match Phase")return '<div class="classic-event classic-event-phase"><span class="classic-event-minute">'+(Number(e.minute||0)>0?Number(e.minute)+'′':"—")+'</span><div class="classic-phase-announcement"><strong>'+escapeText(e.notes||e.phase||"MATCH UPDATE")+'</strong></div></div>';
+   if(e.type==="Match Phase"){const label={"Kick-off":"kick off","Half-Time":"half time","Second Half":"second half","Full-Time":"full time"}[e.phase]||"";return '<div class="classic-event classic-event-phase"><div class="classic-phase-announcement"><strong>'+label+'</strong></div></div>';}
    const player=(data.players||[]).find(x=>x.id===e.playerId),assist=(data.players||[]).find(x=>x.id===e.assistPlayerId),off=(data.players||[]).find(x=>x.id===e.playerOffId),on=(data.players||[]).find(x=>x.id===e.playerOnId),side=e.team==="Verona FC"?"verona":"opponent";
    let icon="•",headline=escapeText(e.notes||e.type||"Match update"),detail="";
    if(e.type==="Goal"){icon="⚽";headline=escapeText(player?.name||"Goal scorer");detail=assist?"<small>👟 "+escapeText(assist.name)+"</small>":"";}
    else if(e.type==="Yellow Card"){icon="🟨";headline=escapeText(player?.name||"Player")+" · Yellow card";}
    else if(e.type==="Red Card"){icon="🟥";headline=escapeText(player?.name||"Player")+" · Red card";}
-   else if(e.type==="Substitution"){icon="🔄";headline=(on?"<span class=\"sub-on\">↑ "+escapeText(on.name)+"</span>":"")+(off?"<small class=\"sub-off\">↓ "+escapeText(off.name)+"</small>":"");}
+   else if(e.type==="Substitution"){icon="🔄";headline=(on?"<span class=\"sub-on\">↑ "+escapeText(on.name)+"</span>":"")+(off?"<small class=\"sub-off\">↓ "+escapeText(off.name)+"</small>":"")||escapeText(e.notes||"Substitution");}
    else if(e.type==="Match Note"){icon="◆";headline=escapeText(e.notes||"Match update");}
    return '<div class="classic-event '+side+'"><div class="classic-event-content"><span class="classic-event-icon">'+icon+'</span><div class="classic-event-copy"><strong>'+headline+'</strong>'+detail+'</div></div><span class="classic-event-minute">'+Number(e.minute||0)+'′</span><span class="classic-event-spacer"></span></div>';
   }).join("");
