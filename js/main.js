@@ -105,7 +105,7 @@ function renderPublicFixtures(){
    const events=publicPhaseEvents(m,profile,clock).map(e=>{
     if(e.type==="Match Phase")return '<div class="classic-event classic-event-phase"><div class="classic-phase-announcement"><strong>'+escapeText(e.notes||e.phase||"MATCH UPDATE")+'</strong></div></div>';
     const player=(data.players||[]).find(x=>x.id===e.playerId),assist=(data.players||[]).find(x=>x.id===e.assistPlayerId),off=(data.players||[]).find(x=>x.id===e.playerOffId),on=(data.players||[]).find(x=>x.id===e.playerOnId),side=e.team==="Verona FC"?"verona":"opponent";let icon="",headline="",detail="";
-    if(e.type==="Goal"){icon="⚽";headline=escapeText(player?.name||"Goal scorer");detail=assist?"<small>👟 "+escapeText(assist.name)+"</small>":"";}
+    if(e.type==="Goal"){icon="⚽";headline=(e.goalType==="Penalty"?"PEN · ":"")+escapeText(player?.name||"Goal scorer");detail=assist?"<small>👟 "+escapeText(assist.name)+"</small>":"";}
     else if(e.type==="Yellow Card"){icon="🟨";headline=escapeText(player?.name||"Player")+" · Yellow card";}
     else if(e.type==="Red Card"){icon="🟥";headline=escapeText(player?.name||"Player")+" · Red card";}
     else if(e.type==="Substitution"){icon="🔄";headline=(on?'<span class="sub-on">↑ '+escapeText(on.name)+'</span>':"")+(off?'<small class="sub-off">↓ '+escapeText(off.name)+'</small>':"")||escapeText(e.notes||"Substitution");}
@@ -134,7 +134,7 @@ function openPublicMatchCommentary(fixtureId){
    if(e.type==="Match Phase"){const label={"Kick-off":"kick off","Half-Time":"half time","Second Half":"second half","Full-Time":"full time"}[e.phase]||"";return '<div class="classic-event classic-event-phase"><div class="classic-phase-announcement"><strong>'+label+'</strong></div></div>';}
    const player=(data.players||[]).find(x=>x.id===e.playerId),assist=(data.players||[]).find(x=>x.id===e.assistPlayerId),off=(data.players||[]).find(x=>x.id===e.playerOffId),on=(data.players||[]).find(x=>x.id===e.playerOnId),side=e.team==="Verona FC"?"verona":"opponent";
    let icon="•",headline=escapeText(e.notes||e.type||"Match update"),detail="";
-   if(e.type==="Goal"){icon="⚽";headline=escapeText(player?.name||"Goal scorer");detail=assist?"<small>👟 "+escapeText(assist.name)+"</small>":"";}
+   if(e.type==="Goal"){icon="⚽";headline=(e.goalType==="Penalty"?"PEN · ":"")+escapeText(player?.name||"Goal scorer");detail=assist?"<small>👟 "+escapeText(assist.name)+"</small>":"";}
    else if(e.type==="Yellow Card"){icon="🟨";headline=escapeText(player?.name||"Player")+" · Yellow card";}
    else if(e.type==="Red Card"){icon="🟥";headline=escapeText(player?.name||"Player")+" · Red card";}
    else if(e.type==="Substitution"){icon="🔄";headline=(on?"<span class=\"sub-on\">↑ "+escapeText(on.name)+"</span>":"")+(off?"<small class=\"sub-off\">↓ "+escapeText(off.name)+"</small>":"")||escapeText(e.notes||"Substitution");}
