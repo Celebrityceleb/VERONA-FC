@@ -22,11 +22,13 @@
   window.addEventListener("storage", event => {
     if (event.key === "verona_fc_management_preview_v4" || event.key === "verona_fc_announcement_reads_v1") { renderPublicEvents(); renderPublicSquad(); renderPublicAnnouncements(); }
   });
-  window.addEventListener("pageshow", () => { renderPublicEvents(); renderPublicFixtures(); renderPublicSquad(); });
+  window.addEventListener("pageshow", () => { renderPublicEvents(); renderPublicFixtures(); renderPublicSquad(); renderPublicAnnouncements(); });
   window.addEventListener("storage", event => {
     if (event.key === "verona_fc_management_preview_v4") renderPublicFixtures();
   });
-  window.addEventListener("verona:data-updated", () => { renderPublicFixtures(); renderPublicSquad(); renderPublicAnnouncements(); });
+  window.addEventListener("verona:data-updated", () => { renderPublicFixtures(); renderPublicSquad(); });
+  window.addEventListener("storage",event=>{if(event.key==="verona_fc_announcements_signal")renderPublicAnnouncements();});
+  window.addEventListener("verona:announcements-updated",()=>renderPublicAnnouncements());
 
 
 
@@ -272,19 +274,24 @@ document.addEventListener("click",event=>{const button=event.target.closest("[da
 
 
   const ANNOUNCEMENT_READ_KEY="verona_fc_announcement_reads_v1";
-  function getPublicAnnouncements(){try{const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}");return (Array.isArray(data.announcements)?data.announcements:[]).filter(a=>a&&a.status==="Published"&&["Public","Both"].includes(a.audience||"Both")&&a.title&&a.message).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.publishedAt||b.createdAt||0)-new Date(a.publishedAt||a.createdAt||0));}catch(e){return [];}}
+
+  const ANNOUNCEMENT_DB_NAME="verona_fc_announcement_store";
+  const ANNOUNCEMENT_STORE_NAME="records";
+  function openPublicAnnouncementStore(){return new Promise((resolve,reject)=>{if(!("indexedDB" in window)){reject(new Error("IndexedDB unavailable"));return;}const request=indexedDB.open(ANNOUNCEMENT_DB_NAME,1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains(ANNOUNCEMENT_STORE_NAME))request.result.createObjectStore(ANNOUNCEMENT_STORE_NAME,{keyPath:"id"});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
+  async function readPublicAnnouncementRecords(){try{const d=await openPublicAnnouncementStore();return await new Promise((resolve,reject)=>{const tx=d.transaction(ANNOUNCEMENT_STORE_NAME,"readonly"),q=tx.objectStore(ANNOUNCEMENT_STORE_NAME).get("all");q.onsuccess=()=>resolve(Array.isArray(q.result?.items)?q.result.items:[]);q.onerror=()=>reject(q.error);});}catch(error){console.warn("Public announcement storage fallback:",error);try{const raw=localStorage.getItem("verona_fc_announcements_v1"),items=raw?JSON.parse(raw):[];return Array.isArray(items)?items:[];}catch{return [];}}}
+  async function getPublicAnnouncements(){const items=await readPublicAnnouncementRecords();return items.filter(a=>a&&a.status==="Published"&&["Public","Both"].includes(a.audience||"Both")&&a.title&&a.message).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.publishedAt||b.createdAt||0)-new Date(a.publishedAt||a.createdAt||0));}
   function getReadAnnouncements(){try{const value=JSON.parse(localStorage.getItem(ANNOUNCEMENT_READ_KEY)||"[]");return Array.isArray(value)?value:[];}catch(e){return [];}}
-  function renderPublicAnnouncements(){
+  async function renderPublicAnnouncements(){
     const bell=document.getElementById("announcementBell"),count=document.getElementById("announcementUnreadCount"),list=document.getElementById("publicAnnouncementList"),detail=document.getElementById("publicAnnouncementDetail"),panel=document.getElementById("publicAnnouncementPanel");
     if(!bell||!count||!list||!panel)return;
-    const items=getPublicAnnouncements(),read=getReadAnnouncements(),unread=items.filter(a=>!read.includes(a.id)).length;
+    const items=await getPublicAnnouncements(),read=getReadAnnouncements(),unread=items.filter(a=>!read.includes(a.id)).length;
     count.textContent=String(unread);count.classList.toggle("has-unread",unread>0);bell.setAttribute("aria-label","Announcements, "+unread+" unread");
     const selected=detail?.dataset.announcementId;
     list.innerHTML=items.length?items.map(a=>'<button type="button" class="public-announcement-item '+(!read.includes(a.id)?"is-unread ":"")+(a.pinned?"is-pinned":"")+'" data-public-announcement="'+escapeText(a.id)+'"><span class="public-announcement-item-top"><small>'+escapeText(a.category||"General")+'</small>'+(a.pinned?'<b>PINNED</b>':"")+'</span><strong>'+escapeText(a.title)+'</strong><time>'+escapeText(a.publishedAt?new Date(a.publishedAt).toLocaleDateString():"")+'</time></button>').join(""):'<div class="public-announcement-empty"><span>VFC</span><strong>No announcements yet.</strong><p>Club updates will appear here when they are published.</p></div>';
     if(selected){const item=items.find(a=>a.id===selected);if(!item){detail.hidden=true;detail.innerHTML="";delete detail.dataset.announcementId;}}
   }
-  function openPublicAnnouncement(id){
-    const item=getPublicAnnouncements().find(a=>a.id===id);if(!item)return;
+  async function openPublicAnnouncement(id){
+    const item=(await getPublicAnnouncements()).find(a=>a.id===id);if(!item)return;
     const detail=document.getElementById("publicAnnouncementDetail");if(!detail)return;
     const read=getReadAnnouncements();if(!read.includes(id)){read.push(id);localStorage.setItem(ANNOUNCEMENT_READ_KEY,JSON.stringify(read));}
     detail.dataset.announcementId=id;detail.hidden=false;
@@ -296,7 +303,7 @@ document.addEventListener("click",event=>{const button=event.target.closest("[da
     const opening=panel.hidden;panel.hidden=!opening;bell.setAttribute("aria-expanded",String(opening));if(opening){renderPublicAnnouncements();panel.scrollIntoView({behavior:"smooth",block:"nearest"});}
   });
   document.getElementById("closeAnnouncementPanel")?.addEventListener("click",()=>{const p=document.getElementById("publicAnnouncementPanel");if(p)p.hidden=true;document.getElementById("announcementBell")?.setAttribute("aria-expanded","false");});
-  document.getElementById("publicAnnouncementList")?.addEventListener("click",ev=>{const item=ev.target.closest("[data-public-announcement]");if(item)openPublicAnnouncement(item.dataset.publicAnnouncement);});
+  document.getElementById("publicAnnouncementList")?.addEventListener("click",ev=>{const item=ev.target.closest("[data-public-announcement]");if(item)openPublicAnnouncement(item.dataset.publicAnnouncement).catch(console.error);});
   document.getElementById("publicAnnouncementDetail")?.addEventListener("click",ev=>{if(ev.target.closest("#announcementBack")){const d=document.getElementById("publicAnnouncementDetail");d.hidden=true;delete d.dataset.announcementId;}});
 
     function renderPublicEvents() {
