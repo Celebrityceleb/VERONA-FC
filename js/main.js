@@ -80,13 +80,25 @@ function publicClockState(m,profile,now=Date.now()){
  return result(c.phase||"Not started",current(),0,!!c.running);
 }
 function publicPhaseEvents(m,profile,clock){
- const events=(m.events||[]).filter(e=>e.type!=="Match Phase").slice(),add=(phase,label,minute)=>events.push({id:"public-phase-"+phase,type:"Match Phase",phase,team:"Neutral",minute,notes:label,createdAt:0});
- const p=clock.phase,first=Number(profile?.firstHalfMinutes||0),second=Number(profile?.secondHalfMinutes||0),extra=Number(profile?.extraTimeMinutes||0),a=Number(profile?.additionalTimeMinutes||0);
- if(p!=="Not started")add("Kick-off","kick off",0);
- if(["Half-Time","Second Half","Extra Time","Full-Time"].includes(p))add("Half-Time","half time",first+a);
- if(["Second Half","Extra Time","Full-Time"].includes(p))add("Second Half","second half",first+a);
- if(p==="Full-Time")add("Full-Time","full time",first+a+second+a+extra+a);
- return events.sort((x,y)=>Number(x.minute||0)-Number(y.minute||0)||Number(x.createdAt||0)-Number(y.createdAt||0));
+ const events=(m.events||[]).slice(),has=phase=>events.some(e=>e.type==="Match Phase"&&e.phase===phase),add=(phase,label,minute,createdAt=0)=>{if(!has(phase))events.push({id:"public-phase-"+phase,type:"Match Phase",phase,team:"Neutral",minute,notes:label,createdAt});};
+ const p=clock.phase,first=Number(profile?.firstHalfMinutes||0),second=Number(profile?.secondHalfMinutes||0),extra=Number(profile?.extraTimeMinutes||0),a=Number(profile?.additionalTimeMinutes||0),c=m.clock||{};
+ if(p!=="Not started")add("Kick-off","kick off",0,Number(c.startedAt||c.matchStartedAt||0));
+ if(["Half-Time","Second Half","Extra Time","Full-Time"].includes(p)){
+  const halfEvent=(m.events||[]).find(e=>e.type==="Match Phase"&&e.phase==="Half-Time");
+  const firstStart=Number(c.updatedAt||0)-Number(c.elapsed||0)*1000;
+  const inferredHalfEnd=c.phase==="First Half"&&c.running?firstStart+(first+a)*60000:0;
+  add("Half-Time","half time",first+a,Number(halfEvent?.createdAt||inferredHalfEnd||0));
+ }
+ if(["Second Half","Extra Time","Full-Time"].includes(p)){
+  const secondEvent=(m.events||[]).find(e=>e.type==="Match Phase"&&e.phase==="Second Half");
+  const secondStart=Number(secondEvent?.createdAt||0);
+  add("Second Half","second half",first+a,secondStart);
+ }
+ if(p==="Full-Time"){
+  const fullEvent=(m.events||[]).find(e=>e.type==="Match Phase"&&e.phase==="Full-Time");
+  add("Full-Time","full time",first+a+second+a+extra+a,Number(fullEvent?.createdAt||0));
+ }
+ return events.sort((x,y)=>Number(x.createdAt||0)-Number(y.createdAt||0)||Number(x.minute||0)-Number(y.minute||0));
 }
 function renderPublicFixtures(){
  const host=document.getElementById("publicFixturesList");if(!host)return;
@@ -139,7 +151,7 @@ function openPublicMatchCommentary(fixtureId){
   const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}"),fixture=(data.fixtures||[]).find(f=>f.id===fixtureId),match=(data.matches||[]).find(m=>m.fixtureId===fixtureId)||null;
   if(!fixture||(fixture.status!=="Played"&&match?.status!=="Full-Time"))return;
   const record=match||{veronaGoals:fixture.veronaGoals??(fixture.side==="Away"?fixture.awayGoals:fixture.homeGoals)??0,opponentGoals:fixture.opponentGoals??(fixture.side==="Away"?fixture.homeGoals:fixture.awayGoals)??0,events:[]};
-  const events=(record.events||[]).filter(e=>e.type!=="Match Phase"||["Kick-off","Half-Time","Second Half","Full-Time"].includes(e.phase)).slice().sort((a,b)=>Number(a.minute||0)-Number(b.minute||0)||Number(a.createdAt||0)-Number(b.createdAt||0)).map(e=>{
+  const events=(record.events||[]).filter(e=>e.type!=="Match Phase"||["Kick-off","Half-Time","Second Half","Full-Time"].includes(e.phase)).slice().sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0)||Number(a.minute||0)-Number(b.minute||0)).map(e=>{
    if(e.type==="Match Phase"){const label={"Kick-off":"kick off","Half-Time":"half time","Second Half":"second half","Full-Time":"full time"}[e.phase]||"";return '<div class="classic-event classic-event-phase"><div class="classic-phase-announcement"><strong>'+label+'</strong></div></div>';}
    const player=(data.players||[]).find(x=>x.id===e.playerId),assist=(data.players||[]).find(x=>x.id===e.assistPlayerId),off=(data.players||[]).find(x=>x.id===e.playerOffId),on=(data.players||[]).find(x=>x.id===e.playerOnId),side=e.team==="Verona FC"?"verona":"opponent";
    let icon="•",headline=escapeText(e.notes||e.type||"Match update"),detail="";
