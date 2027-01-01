@@ -110,3 +110,14 @@
 .statistics-result-badge.win{color:#268c5c;background:#268c5c12}.statistics-result-badge.loss{color:#c34b4b;background:#c34b4b12}.statistics-result-badge.draw{color:#a17e37;background:#a17e3712}
 @media(max-width:850px){.statistics-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.statistics-leader-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.statistics-hero{align-items:flex-start;padding:17px;gap:10px}.statistics-hero h2{font-size:25px}.statistics-match-count{min-width:72px;padding-left:10px}.statistics-match-count b{font-size:27px}.statistics-overview-grid{gap:8px}.statistics-overview-card{padding:13px}.statistics-result-row{grid-template-columns:75px minmax(0,1fr) 30px;gap:7px}.statistics-result-row>strong{font-size:9px}}
+
+/* Quick commentary phrase selector */
+.quick-commentary-panel{grid-column:1/-1;margin:0 0 12px;padding:12px;background:#101f33;border:1px solid #263a54;border-left:3px solid #d7b65d}
+.quick-commentary-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.quick-commentary-heading b{font-size:9px;letter-spacing:1.2px;color:#e4c875}
+.quick-commentary-heading small{font-size:8px;color:#aab6c5}
+.quick-commentary-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.quick-commentary-grid button{min-height:48px;padding:7px 5px;border:1px solid #43536a;background:#192d46;color:#e9edf2;font:800 8px/1.35 "DM Sans",sans-serif;letter-spacing:.35px;cursor:pointer;overflow-wrap:anywhere}
+.quick-commentary-grid button:hover,.quick-commentary-grid button:focus-visible{background:#d7b65d;border-color:#e8d28b;color:#102039;outline:none}
+@media(max-width:900px){.quick-commentary-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.quick-commentary-panel{padding:10px}.quick-commentary-heading{align-items:flex-start;flex-direction:column;gap:4px}.quick-commentary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.quick-commentary-grid button{min-height:44px;font-size:8px}}
