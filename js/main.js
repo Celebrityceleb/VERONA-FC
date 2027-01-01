@@ -157,6 +157,7 @@ function openPublicMatchCommentary(fixtureId){
   const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}"),fixture=(data.fixtures||[]).find(f=>f.id===fixtureId),match=(data.matches||[]).find(m=>m.fixtureId===fixtureId);
   if(!fixture||!match)return;
   const events=(match.events||[]).slice().sort((a,b)=>Number(a.minute||0)-Number(b.minute||0)||Number(a.createdAt||0)-Number(b.createdAt||0)).map(e=>{
+   if(e.type==="Match Phase")return '<div class="classic-event classic-event-phase"><span class="classic-event-minute">'+(Number(e.minute||0)>0?Number(e.minute)+'′':"—")+'</span><div class="classic-phase-announcement"><span>VERONA FC · MATCH UPDATE</span><strong>'+escapeText(e.notes||e.phase||"MATCH UPDATE")+'</strong></div></div>';
    const player=(data.players||[]).find(x=>x.id===e.playerId),assist=(data.players||[]).find(x=>x.id===e.assistPlayerId),off=(data.players||[]).find(x=>x.id===e.playerOffId),on=(data.players||[]).find(x=>x.id===e.playerOnId),side=e.team==="Verona FC"?"verona":"opponent";
    let icon="•",headline=escapeText(e.notes||e.type||"Match update"),detail="";
    if(e.type==="Goal"){icon="⚽";headline=escapeText(player?.name||"Goal scorer");detail=assist?"<small>👟 "+escapeText(assist.name)+"</small>":"";}
