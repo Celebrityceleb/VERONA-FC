@@ -232,3 +232,8 @@ body.player-profile-open{overflow:hidden}
 .public-staff-copy{padding:13px 0;border-top:1px solid #ffffff20}
 .public-staff-copy h3{margin:0 0 8px;color:#e8d28b;font:800 19px var(--head);text-transform:uppercase;letter-spacing:.7px}
 .public-staff-copy p{margin:0;color:#d1d8e1;font-size:12px;line-height:1.8;white-space:pre-line}
+
+/* Verona FC captain designation */
+.squad-captain-mark{position:absolute;right:11px;top:9px;z-index:2;width:43px;height:48px;display:grid;place-items:center;background:linear-gradient(145deg,#f5e5a6,#c39b38 72%);color:#101722;font:900 25px var(--head);clip-path:polygon(50% 0,94% 13%,88% 76%,50% 100%,12% 76%,6% 13%);border:1px solid #fff0a8;box-shadow:0 4px 14px #0009}
+.captain-profile-tag{background:linear-gradient(135deg,#f3df96,#c39b38)!important;color:#111a26!important;border-color:#f4df9a!important;font-weight:900!important}
+.management-captain-tag{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;background:#f1df9b;color:#182333;border:1px solid #c39b38;font-size:10px;font-weight:900;letter-spacing:.6px;white-space:nowrap}
