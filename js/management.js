@@ -35,24 +35,36 @@ function playerOptions(ids){return ids.map(pid=>db.players.find(p=>p.id===pid)).
 function mSeconds(m){return Math.max(0,Number(m.clock.elapsed||0)+(m.clock.running&&m.clock.updatedAt?Math.floor((Date.now()-m.clock.updatedAt)/1000):0));}
 function mSettings(m){return db.timeProfiles.find(p=>p.id===m.timeProfileId)||null;}
 function mClockText(m){const c=m.clock,s=mSettings(m);if(c.phase==="Half-Time"){const remaining=c.breakRemainingMs??(c.breakEndsAt?Math.max(0,c.breakEndsAt-Date.now()):0);return fmt(Math.ceil(remaining/1000));}const seconds=mSeconds(m);let normal=0,added=Number(s?.additionalTimeMinutes||0);if(c.phase==="First Half")normal=Number(s?.firstHalfMinutes||0)*60;else if(c.phase==="Second Half")normal=Number(s?.secondHalfMinutes||0)*60;else if(c.phase==="Extra Time")normal=Number(s?.extraTimeMinutes||0)*60;return fmt(seconds)+(added>0&&seconds>normal?" +"+added:"");}
-function phaseTarget(m){const s=mSettings(m),c=m.clock;if(!s)return 0;const a=Number(s.additionalTimeMinutes||0);if(c.phase==="First Half")return (s.firstHalfMinutes+a)*60;if(c.phase==="Second Half")return (s.secondHalfMinutes+a)*60;if(c.phase==="Extra Time")return (s.extraTimeMinutes+a)*60;return 0;}
+function phaseTarget(m){const s=mSettings(m),c=m.clock;if(!s)return 0;const additional=Number(s.additionalTimeMinutes||0);if(c.phase==="First Half")return (Number(s.firstHalfMinutes||0)+additional)*60;if(c.phase==="Second Half")return (Number(s.secondHalfMinutes||0)+additional)*60;if(c.phase==="Extra Time")return (Number(s.extraTimeMinutes||0)+additional)*60;return 0;}
 function matchMinute(m){const s=mSettings(m),c=m.clock;if(!s)return 1;const a=Number(s.additionalTimeMinutes||0),first=Number(s.firstHalfMinutes||0),second=Number(s.secondHalfMinutes||0),extra=Number(s.extraTimeMinutes||0),elapsed=Math.ceil(mSeconds(m)/60);if(c.phase==="First Half")return Math.max(1,elapsed);if(c.phase==="Half-Time")return Math.max(1,first+a);if(c.phase==="Second Half")return Math.max(1,first+a+elapsed);if(c.phase==="Extra Time")return Math.max(1,first+second+2*a+elapsed);return Math.max(1,first+second+extra+3*a);}
 function completeMatch(m){const f=db.fixtures.find(x=>x.id===m.fixtureId);m.status="Full-Time";m.clock.phase="Full-Time";m.clock.running=false;m.clock.updatedAt=null;m.clock.breakEndsAt=null;m.finalisedAt=Date.now();if(f){f.status="Played";f.veronaGoals=m.veronaGoals;f.opponentGoals=m.opponentGoals;f.homeGoals=f.side==="Away"?m.opponentGoals:m.veronaGoals;f.awayGoals=f.side==="Away"?m.veronaGoals:m.opponentGoals;}}
 function addMatchPhaseEvent(m,phase,label,minute,createdAt=Date.now()){m.events=m.events||[];if(m.events.some(e=>e.type==="Match Phase"&&e.phase===phase))return false;m.events.push({id:id(),type:"Match Phase",phase,team:"Neutral",minute:Number(minute||0),notes:label,createdAt});return true;}
 function tickMatch(m){
  const c=m.clock,now=Date.now(),s=mSettings(m);if(!s)return false;
- if(c.phase==="Half-Time"&&c.breakEndsAt){if(now>=c.breakEndsAt){const secondStart=Number(c.breakEndsAt);c.phase="Second Half";c.elapsed=0;c.updatedAt=secondStart;c.running=true;c.breakEndsAt=null;c.breakRemainingMs=null;c.breakStartedAt=null;c.breakElapsedMs=0;m.status="LIVE";addMatchPhaseEvent(m,"Second Half","SECOND HALF",matchMinute(m),secondStart);saveDB();tickMatch(m);return true;}return false;}
- if(!c.running)return false;
- const elapsed=mSeconds(m),target=phaseTarget(m);
- if(target>0&&elapsed>=target){
-  const phaseEnd=Number(c.updatedAt||now)+(target-Number(c.elapsed||0))*1000;c.elapsed=target;c.running=false;c.updatedAt=null;
-  if(c.phase==="First Half"){
-   const breakEnd=phaseEnd+Number(s.halfTimeMinutes||0)*60000;c.phase="Half-Time";c.breakStartedAt=phaseEnd;c.breakElapsedMs=0;c.breakEndsAt=breakEnd;c.breakRemainingMs=null;m.status="Half-Time";addMatchPhaseEvent(m,"Half-Time","HALF-TIME",matchMinute(m),phaseEnd);saveDB();
-   if(now>=breakEnd){c.phase="Second Half";c.elapsed=0;c.updatedAt=breakEnd;c.running=true;c.breakEndsAt=null;c.breakStartedAt=null;c.breakElapsedMs=0;m.status="LIVE";addMatchPhaseEvent(m,"Second Half","SECOND HALF",matchMinute(m),breakEnd);saveDB();tickMatch(m);}return true;
-  }
-  if(c.phase==="Second Half"&&Number(s.extraTimeMinutes||0)>0&&Number(m.veronaGoals||0)===Number(m.opponentGoals||0)){c.phase="Extra Time";c.elapsed=0;c.running=true;c.updatedAt=phaseEnd;m.status="LIVE";addMatchPhaseEvent(m,"Extra Time","EXTRA TIME",matchMinute(m),phaseEnd);saveDB();tickMatch(m);return true;}
-  if(c.phase==="Second Half"||c.phase==="Extra Time"){c.phase="Full-Time";c.running=false;c.updatedAt=null;m.status="Awaiting Finalisation";addMatchPhaseEvent(m,"Full-Time","FULL TIME",matchMinute(m),phaseEnd);saveDB();return true;}
+ if(c.phase==="Half-Time"&&c.breakEndsAt){
+  if(now<c.breakEndsAt)return false;
+  const secondStart=Number(c.breakEndsAt);
+  c.phase="Second Half";c.elapsed=0;c.updatedAt=secondStart;c.running=true;c.breakEndsAt=null;c.breakRemainingMs=null;c.breakStartedAt=null;c.breakElapsedMs=0;m.status="LIVE";
+  addMatchPhaseEvent(m,"Second Half","second half",matchMinute(m),secondStart);saveDB();tickMatch(m);return true;
  }
+ if(!c.running)return false;
+ const normalMinutes=c.phase==="First Half"?Number(s.firstHalfMinutes||0):c.phase==="Second Half"?Number(s.secondHalfMinutes||0):c.phase==="Extra Time"?Number(s.extraTimeMinutes||0):0;
+ const additionalMinutes=Number(s.additionalTimeMinutes||0),targetSeconds=(normalMinutes+additionalMinutes)*60;
+ if(targetSeconds<=0)return false;
+ const elapsed=mSeconds(m);if(elapsed<targetSeconds)return false;
+ const phaseStart=Number(c.updatedAt||now)-Number(c.elapsed||0)*1000,phaseEnd=phaseStart+targetSeconds*1000;
+ c.elapsed=targetSeconds;c.running=false;c.updatedAt=null;
+ if(c.phase==="First Half"){
+  const breakEnd=phaseEnd+Number(s.halfTimeMinutes||0)*60000;
+  c.phase="Half-Time";c.breakStartedAt=phaseEnd;c.breakElapsedMs=0;c.breakEndsAt=breakEnd;c.breakRemainingMs=null;m.status="Half-Time";
+  addMatchPhaseEvent(m,"Half-Time","half time",matchMinute(m),phaseEnd);saveDB();
+  if(now>=breakEnd){c.phase="Second Half";c.elapsed=0;c.updatedAt=breakEnd;c.running=true;c.breakEndsAt=null;c.breakStartedAt=null;c.breakElapsedMs=0;m.status="LIVE";addMatchPhaseEvent(m,"Second Half","second half",matchMinute(m),breakEnd);saveDB();tickMatch(m);}
+  return true;
+ }
+ if(c.phase==="Second Half"&&Number(s.extraTimeMinutes||0)>0&&Number(m.veronaGoals||0)===Number(m.opponentGoals||0)){
+  c.phase="Extra Time";c.elapsed=0;c.running=true;c.updatedAt=phaseEnd;m.status="LIVE";addMatchPhaseEvent(m,"Extra Time","EXTRA TIME",matchMinute(m),phaseEnd);saveDB();tickMatch(m);return true;
+ }
+ if(c.phase==="Second Half"||c.phase==="Extra Time"){c.phase="Full-Time";c.running=false;c.updatedAt=null;m.status="Awaiting Finalisation";addMatchPhaseEvent(m,"Full-Time","full time",matchMinute(m),phaseEnd);saveDB();return true;}
  return false;
 }
 function matchPage(){
