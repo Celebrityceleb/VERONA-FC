@@ -43,13 +43,87 @@ function renderPublicSquad(){
 
   const director='<article class="squad-person-card director-card"><div class="squad-card-shell"><div class="squad-person-photo director-photo"><span class="squad-crest">VFC</span><span class="squad-card-tag">CLUB LEADERSHIP</span></div><div class="squad-card-name"><span>DIRECTOR</span><h3>Club Director</h3></div><div class="squad-card-details"><span class="squad-detail-chip">CLUB MANAGER ★</span></div></div></article>';
   const coachCards=coaches.map(c=>'<article class="squad-person-card coach-card"><div class="squad-card-shell"><div class="squad-person-photo">'+(c.photoData?'<img src="'+escapeText(c.photoData)+'" alt="'+escapeText(c.name||"Coach")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">COACHING STAFF</span></div><div class="squad-card-name"><span>VERONA FC STAFF</span><h3>'+escapeText(c.name||"Coach")+'</h3></div><div class="squad-card-details"><span class="squad-detail-chip">'+escapeText(c.role||"COACH")+'</span></div></div></article>').join("");
-  const playerCards=players.map(p=>'<article class="squad-person-card player-card"><div class="squad-card-shell"><div class="squad-person-photo">'+(p.photoData?'<img src="'+escapeText(p.photoData)+'" alt="'+escapeText(p.name||"Player")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">FIRST TEAM</span></div><div class="squad-card-name"><span>FIRST TEAM</span><h3>'+escapeText(p.name||"Player")+(p.number!==""&&p.number!==null&&p.number!==undefined?' <b class="squad-name-number" aria-label="Jersey number '+escapeText(p.number)+'">'+escapeText(p.number)+'</b>':"")+'</h3></div><div class="squad-card-details"><span class="squad-flag-wrap">'+nigeriaFlag+'</span><span class="squad-detail-chip squad-position-chip">'+escapeText(shortPosition(p.position))+'</span>'+'</div></div></article>').join("");
+  const playerCards=players.map(p=>'<article class="squad-person-card player-card" role="button" tabindex="0" data-player-profile="'+escapeText(p.id)+'" aria-label="View player profile: '+escapeText(p.name||"Player")+'"><div class="squad-card-shell"><div class="squad-person-photo">'+(p.photoData?'<img src="'+escapeText(p.photoData)+'" alt="'+escapeText(p.name||"Player")+'">':'<span class="squad-crest">VFC</span>')+'<span class="squad-card-tag">FIRST TEAM</span></div><div class="squad-card-name"><span>FIRST TEAM</span><h3>'+escapeText(p.name||"Player")+(p.number!==""&&p.number!==null&&p.number!==undefined?' <b class="squad-name-number" aria-label="Jersey number '+escapeText(p.number)+'">'+escapeText(p.number)+'</b>':"")+'</h3></div><div class="squad-card-details"><span class="squad-flag-wrap">'+nigeriaFlag+'</span><span class="squad-detail-chip squad-position-chip">'+escapeText(shortPosition(p.position))+'</span>'+'</div></div></article>').join("");
   if(!coaches.length&&!players.length){track.innerHTML='<div class="player-empty"><div class="player-empty-mark">V</div><h3>THE VERONA FAMILY.</h3><p>Club leadership, coaches and active player profiles will appear here as they are added.</p><a class="text-link" href="login.html">GO TO MEMBERS LOGIN ↗</a>';stopSquadCarousel();return;}
   track.innerHTML=director+coachCards+playerCards;
+  bindPublicPlayerCards(track);
   const first=track.querySelector(".squad-person-card");if(first)viewport.scrollLeft=first.offsetLeft-(viewport.clientWidth-first.offsetWidth)/2;
   startSquadCarousel(viewport,track);
  }catch(error){console.warn("Public squad preview unavailable:",error);}
 }
+
+function publicPlayerStats(data,player){
+ const matches=(Array.isArray(data.matches)?data.matches:[]).filter(m=>{
+  const fixture=(data.fixtures||[]).find(f=>f.id===m.fixtureId);
+  return m&&(m.status==="Full-Time"||fixture?.status==="Played");
+ }).sort((a,b)=>{
+  const fa=(data.fixtures||[]).find(f=>f.id===a.fixtureId),fb=(data.fixtures||[]).find(f=>f.id===b.fixtureId);
+  return new Date((fa?.date||"")+"T"+(fa?.time||"00:00"))-new Date((fb?.date||"")+"T"+(fb?.time||"00:00"));
+ });
+ let appearances=0,starts=0,substituteAppearances=0,goals=0,assists=0,yellowCards=0,redCards=0;
+ const history=[];
+ matches.forEach(m=>{
+  const events=Array.isArray(m.events)?m.events:[];
+  const lineup=(data.lineups||[]).find(l=>l.id===m.lineupId);
+  const starterIds=Array.isArray(m.startingPlayerIds)?m.startingPlayerIds:(lineup?.placements||[]).map(x=>x.playerId);
+  const starters=new Set(starterIds);
+  const cameOn=new Set(events.filter(e=>e.type==="Substitution"&&e.team==="Verona FC"&&e.playerOnId).map(e=>e.playerOnId));
+  const appeared=starters.has(player.id)||cameOn.has(player.id);
+  const g=events.filter(e=>e.type==="Goal"&&e.team==="Verona FC"&&e.playerId===player.id).length;
+  const a=events.filter(e=>e.type==="Goal"&&e.team==="Verona FC"&&e.assistPlayerId===player.id).length;
+  const y=events.filter(e=>e.type==="Yellow Card"&&e.team==="Verona FC"&&e.playerId===player.id).length;
+  const r=events.filter(e=>e.type==="Red Card"&&e.team==="Verona FC"&&e.playerId===player.id).length;
+  goals+=g;assists+=a;yellowCards+=y;redCards+=r;
+  if(appeared){
+   appearances++;if(starters.has(player.id))starts++;if(cameOn.has(player.id)&&!starters.has(player.id))substituteAppearances++;
+  }
+  if(appeared||g||a||y||r){
+   const fixture=(data.fixtures||[]).find(f=>f.id===m.fixtureId)||{};
+   const actions=[];
+   if(starters.has(player.id))actions.push("Started");
+   else if(cameOn.has(player.id))actions.push("Substitute appearance");
+   if(g)actions.push(g+" goal"+(g===1?"":"s"));
+   if(a)actions.push(a+" assist"+(a===1?"":"s"));
+   if(y)actions.push("Yellow card");
+   if(r)actions.push("Red card");
+   events.filter(e=>e.type==="Substitution"&&e.team==="Verona FC").forEach(e=>{
+    if(e.playerOnId===player.id)actions.push("Came on · "+Number(e.minute||0)+"′");
+    if(e.playerOffId===player.id)actions.push("Went off · "+Number(e.minute||0)+"′");
+   });
+   history.push({fixture,match:m,actions});
+  }
+ });
+ return {appearances,starts,substituteAppearances,goals,assists,yellowCards,redCards,history:history.reverse()};
+}
+function openPublicPlayerProfile(playerId){
+ const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}");
+ const player=(data.players||[]).find(p=>p&&p.id===playerId&&String(p.status||"").toLowerCase()==="active");
+ if(!player)return;
+ const stats=publicPlayerStats(data,player);
+ let modal=document.getElementById("publicPlayerModal");
+ if(!modal){modal=document.createElement("div");modal.id="publicPlayerModal";modal.className="public-player-modal";modal.innerHTML='<div class="public-player-backdrop" data-close-player-profile></div><section class="public-player-dialog" role="dialog" aria-modal="true" aria-labelledby="publicPlayerName"><button type="button" class="public-player-close" data-close-player-profile aria-label="Close player profile">×</button><div class="public-player-profile-content"></div></section>';document.body.appendChild(modal);}
+ const position=String(player.position||"Player").replace(/[_-]+/g," ");
+ const history=stats.history.length?stats.history.slice(0,6).map(item=>'<article class="public-player-match"><div><b>VERONA FC vs '+escapeText(item.fixture.opponent||"Opponent")+'</b><small>'+escapeText(item.fixture.date||"Date unavailable")+' · '+escapeText(item.fixture.competition||"Club fixture")+'</small></div><strong>'+Number(item.match.veronaGoals||0)+'–'+Number(item.match.opponentGoals||0)+'</strong><p>'+item.actions.map(escapeText).join(" · ")+'</p></article>').join(""):'<p class="public-player-no-history">No individual match records have been recorded for this player yet.</p>';
+ modal.querySelector(".public-player-profile-content").innerHTML='<div class="public-player-hero"><div class="public-player-photo">'+(player.photoData?'<img src="'+escapeText(player.photoData)+'" alt="'+escapeText(player.name||"Player")+'">':'<span>VFC</span>')+'</div><div class="public-player-heading"><span>VERONA FC · FIRST TEAM</span><h2 id="publicPlayerName">'+escapeText(player.name||"Player")+'</h2><p>'+(player.number!==""&&player.number!==null&&player.number!==undefined?'#'+escapeText(player.number)+' · ':'')+escapeText(position)+'</p><div class="public-player-tags">'+(player.nationality?'<span>'+escapeText(player.nationality)+'</span>':'')+(player.preferredFoot?'<span>'+escapeText(player.preferredFoot)+' foot</span>':'')+'</div></div></div><div class="public-player-stat-grid"><div><b>'+stats.appearances+'</b><span>APPEARANCES</span></div><div><b>'+stats.starts+'</b><span>STARTS</span></div><div><b>'+stats.substituteAppearances+'</b><span>SUB APPS</span></div><div><b>'+stats.goals+'</b><span>GOALS</span></div><div><b>'+stats.assists+'</b><span>ASSISTS</span></div><div><b>'+stats.yellowCards+'</b><span>YELLOW</span></div><div><b>'+stats.redCards+'</b><span>RED</span></div></div><div class="public-player-history"><div class="public-player-section-title"><span>PLAYER RECORD</span><h3>Recent match activity</h3></div>'+history+'</div><p class="public-player-footnote">Statistics are calculated from completed official match reports. Substitute appearances count only when a recorded substitution brings the player onto the pitch.</p>';
+ modal.classList.add("is-open");document.body.classList.add("player-profile-open");
+ const close=modal.querySelector(".public-player-close");close?.focus();
+}
+function closePublicPlayerProfile(){
+ const modal=document.getElementById("publicPlayerModal");if(modal)modal.classList.remove("is-open");document.body.classList.remove("player-profile-open");
+}
+function bindPublicPlayerCards(track){
+ track.onclick=e=>{
+  if(e.target.closest("[data-close-player-profile]")){closePublicPlayerProfile();return;}
+  const card=e.target.closest("[data-player-profile]");if(card&&!card.classList.contains("squad-loop-clone"))openPublicPlayerProfile(card.dataset.playerProfile);
+ };
+ track.onkeydown=e=>{
+  const card=e.target.closest("[data-player-profile]");
+  if(card&&!card.classList.contains("squad-loop-clone")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openPublicPlayerProfile(card.dataset.playerProfile);}
+ };
+ document.addEventListener("click",e=>{if(e.target.closest("[data-close-player-profile]"))closePublicPlayerProfile();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closePublicPlayerProfile();});
+}
+
 function stopSquadCarousel(){if(squadAutoTimer)clearInterval(squadAutoTimer);if(squadResumeTimer)clearTimeout(squadResumeTimer);squadAutoTimer=null;squadResumeTimer=null;}
 function startSquadCarousel(viewport,track){
  stopSquadCarousel();
