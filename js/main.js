@@ -96,7 +96,13 @@ function renderPublicFixtures(){
   const upcoming=fixtures.filter(f=>f&&!["Played","Full-Time","Cancelled"].includes(f.status)).sort((a,b)=>new Date((a.date||"")+"T"+(a.time||"00:00"))-new Date((b.date||"")+"T"+(b.time||"00:00")));
   const recentlyFinished=upcoming.length?[]:matches.filter(m=>m.status==="Full-Time"&&m.finalisedAt&&Date.now()-Number(m.finalisedAt)<=600000);
   const displayLive=[...live,...recentlyFinished.filter(m=>!live.some(x=>x.id===m.id))],liveIds=new Set(displayLive.map(m=>m.fixtureId));
-  const played=fixtures.filter(f=>f&&f.status==="Played").sort((a,b)=>new Date((b.date||"")+"T"+(b.time||"00:00"))-new Date((a.date||"")+"T"+(a.time||"00:00")));
+  const completedByFixture=new Map(matches.filter(m=>m&&m.fixtureId&&(m.status==="Full-Time"||fixtures.some(f=>f.id===m.fixtureId&&f.status==="Played"))).map(m=>[m.fixtureId,m]));
+  const played=fixtures.filter(f=>f&&(f.status==="Played"||completedByFixture.has(f.id))).sort((a,b)=>{
+   const ma=completedByFixture.get(a.id),mb=completedByFixture.get(b.id);
+   const ta=Number(ma?.finalisedAt)||new Date((a.date||"")+"T"+(a.time||"00:00")).getTime()||0;
+   const tb=Number(mb?.finalisedAt)||new Date((b.date||"")+"T"+(b.time||"00:00")).getTime()||0;
+   return tb-ta;
+  });
   const dateLabel=f=>{const d=new Date((f.date||"")+"T"+(f.time||"00:00"));return Number.isNaN(d.getTime())?escapeText(f.date||"Date to be confirmed"):escapeText(d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"}))+(f.time?" · "+escapeText(f.time):"");};
   const liveCard=m=>{
    const f=fixtures.find(x=>x.id===m.fixtureId);if(!f)return "";
@@ -130,9 +136,10 @@ function renderPublicFixtures(){
 
 function openPublicMatchCommentary(fixtureId){
  try{
-  const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}"),fixture=(data.fixtures||[]).find(f=>f.id===fixtureId),match=(data.matches||[]).find(m=>m.fixtureId===fixtureId);
-  if(!fixture||!match)return;
-  const events=(match.events||[]).filter(e=>e.type!=="Match Phase"||["Kick-off","Half-Time","Second Half","Full-Time"].includes(e.phase)).slice().sort((a,b)=>Number(a.minute||0)-Number(b.minute||0)||Number(a.createdAt||0)-Number(b.createdAt||0)).map(e=>{
+  const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}"),fixture=(data.fixtures||[]).find(f=>f.id===fixtureId),match=(data.matches||[]).find(m=>m.fixtureId===fixtureId)||null;
+  if(!fixture||(fixture.status!=="Played"&&match?.status!=="Full-Time"))return;
+  const record=match||{veronaGoals:fixture.veronaGoals??(fixture.side==="Away"?fixture.awayGoals:fixture.homeGoals)??0,opponentGoals:fixture.opponentGoals??(fixture.side==="Away"?fixture.homeGoals:fixture.awayGoals)??0,events:[]};
+  const events=(record.events||[]).filter(e=>e.type!=="Match Phase"||["Kick-off","Half-Time","Second Half","Full-Time"].includes(e.phase)).slice().sort((a,b)=>Number(a.minute||0)-Number(b.minute||0)||Number(a.createdAt||0)-Number(b.createdAt||0)).map(e=>{
    if(e.type==="Match Phase"){const label={"Kick-off":"kick off","Half-Time":"half time","Second Half":"second half","Full-Time":"full time"}[e.phase]||"";return '<div class="classic-event classic-event-phase"><div class="classic-phase-announcement"><strong>'+label+'</strong></div></div>';}
    const player=(data.players||[]).find(x=>x.id===e.playerId),assist=(data.players||[]).find(x=>x.id===e.assistPlayerId),off=(data.players||[]).find(x=>x.id===e.playerOffId),on=(data.players||[]).find(x=>x.id===e.playerOnId),side=e.team==="Verona FC"?"verona":"opponent";
    let icon="•",headline=escapeText(e.notes||e.type||"Match update"),detail="";
@@ -145,7 +152,7 @@ function openPublicMatchCommentary(fixtureId){
   }).join("");
   const date=new Date((fixture.date||"")+"T"+(fixture.time||"00:00")),dateText=Number.isNaN(date.getTime())?escapeText(fixture.date||""):escapeText(date.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"}));
   const modal=document.createElement("div");modal.className="public-commentary-modal";modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","Match commentary archive");
-  modal.innerHTML='<div class="public-commentary-dialog"><div class="public-commentary-modal-head"><div><span class="small-label">VERONA FC · MATCH ARCHIVE</span><h2>VERONA FC vs '+escapeText(fixture.opponent)+'</h2><p>'+escapeText(fixture.competition||"Club fixture")+' · '+dateText+'</p></div><button type="button" class="public-commentary-close" aria-label="Close commentary">×</button></div><div class="public-commentary-score">VERONA FC <strong>'+Number(match.veronaGoals||0)+' – '+Number(match.opponentGoals||0)+'</strong> '+escapeText(fixture.opponent)+'</div><div class="classic-timeline-heading"><span>FULL MATCH COMMENTARY</span><span>FULL TIME</span></div><div class="classic-timeline"><div class="classic-timeline-spine"></div>'+(events||'<p class="public-no-events">No individual commentary was recorded for this match.</p>')+'</div></div>';
+  modal.innerHTML='<div class="public-commentary-dialog"><div class="public-commentary-modal-head"><div><span class="small-label">VERONA FC · MATCH ARCHIVE</span><h2>VERONA FC vs '+escapeText(fixture.opponent)+'</h2><p>'+escapeText(fixture.competition||"Club fixture")+' · '+dateText+'</p></div><button type="button" class="public-commentary-close" aria-label="Close commentary">×</button></div><div class="public-commentary-score">VERONA FC <strong>'+Number(record.veronaGoals||0)+' – '+Number(record.opponentGoals||0)+'</strong> '+escapeText(fixture.opponent)+'</div><div class="classic-timeline-heading"><span>FULL MATCH COMMENTARY</span><span>FULL TIME</span></div><div class="classic-timeline"><div class="classic-timeline-spine"></div>'+(events||'<p class="public-no-events">No individual commentary was recorded for this match.</p>')+'</div></div>';
   document.body.appendChild(modal);document.body.classList.add("commentary-modal-open");
   const close=()=>{modal.remove();document.body.classList.remove("commentary-modal-open");};
   modal.addEventListener("click",e=>{if(e.target===modal||e.target.closest(".public-commentary-close"))close();});
