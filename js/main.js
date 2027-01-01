@@ -17,15 +17,16 @@
   renderPublicEvents();
   renderPublicFixtures();
   renderPublicSquad();
+  renderPublicAnnouncements();
   setInterval(renderPublicFixtures,1000);
   window.addEventListener("storage", event => {
-    if (event.key === "verona_fc_management_preview_v4") { renderPublicEvents(); renderPublicSquad(); }
+    if (event.key === "verona_fc_management_preview_v4" || event.key === "verona_fc_announcement_reads_v1") { renderPublicEvents(); renderPublicSquad(); renderPublicAnnouncements(); }
   });
   window.addEventListener("pageshow", () => { renderPublicEvents(); renderPublicFixtures(); renderPublicSquad(); });
   window.addEventListener("storage", event => {
     if (event.key === "verona_fc_management_preview_v4") renderPublicFixtures();
   });
-  window.addEventListener("verona:data-updated", () => { renderPublicFixtures(); renderPublicSquad(); });
+  window.addEventListener("verona:data-updated", () => { renderPublicFixtures(); renderPublicSquad(); renderPublicAnnouncements(); });
 
 
 
@@ -268,6 +269,35 @@ function openPublicMatchCommentary(fixtureId){
 }
 document.addEventListener("change",event=>{if(event.target?.id==="formCommentarySelect"){const button=document.querySelector("[data-open-selected-commentary]");if(button)button.disabled=!event.target.value;}});
 document.addEventListener("click",event=>{const button=event.target.closest("[data-open-commentary]");if(button){event.preventDefault();openPublicMatchCommentary(button.dataset.openCommentary);return;}const selected=event.target.closest("[data-open-selected-commentary]");if(selected){event.preventDefault();const picker=document.getElementById("formCommentarySelect");if(picker?.value)openPublicMatchCommentary(picker.value);else alert("Select a played match first.");}});
+
+
+  const ANNOUNCEMENT_READ_KEY="verona_fc_announcement_reads_v1";
+  function getPublicAnnouncements(){try{const data=JSON.parse(localStorage.getItem("verona_fc_management_preview_v4")||"{}");return (Array.isArray(data.announcements)?data.announcements:[]).filter(a=>a&&a.status==="Published"&&a.title&&a.message).sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||new Date(b.publishedAt||b.createdAt||0)-new Date(a.publishedAt||a.createdAt||0));}catch(e){return [];}}
+  function getReadAnnouncements(){try{const value=JSON.parse(localStorage.getItem(ANNOUNCEMENT_READ_KEY)||"[]");return Array.isArray(value)?value:[];}catch(e){return [];}}
+  function renderPublicAnnouncements(){
+    const bell=document.getElementById("announcementBell"),count=document.getElementById("announcementUnreadCount"),list=document.getElementById("publicAnnouncementList"),detail=document.getElementById("publicAnnouncementDetail"),panel=document.getElementById("publicAnnouncementPanel");
+    if(!bell||!count||!list||!panel)return;
+    const items=getPublicAnnouncements(),read=getReadAnnouncements(),unread=items.filter(a=>!read.includes(a.id)).length;
+    count.textContent=String(unread);count.classList.toggle("has-unread",unread>0);bell.setAttribute("aria-label","Announcements, "+unread+" unread");
+    const selected=detail?.dataset.announcementId;
+    list.innerHTML=items.length?items.map(a=>'<button type="button" class="public-announcement-item '+(!read.includes(a.id)?"is-unread ":"")+(a.pinned?"is-pinned":"")+'" data-public-announcement="'+escapeText(a.id)+'"><span class="public-announcement-item-top"><small>'+escapeText(a.category||"General")+'</small>'+(a.pinned?'<b>PINNED</b>':"")+'</span><strong>'+escapeText(a.title)+'</strong><time>'+escapeText(a.publishedAt?new Date(a.publishedAt).toLocaleDateString():"")+'</time></button>').join(""):'<div class="public-announcement-empty"><span>VFC</span><strong>No announcements yet.</strong><p>Club updates will appear here when they are published.</p></div>';
+    if(selected){const item=items.find(a=>a.id===selected);if(!item){detail.hidden=true;detail.innerHTML="";delete detail.dataset.announcementId;}}
+  }
+  function openPublicAnnouncement(id){
+    const item=getPublicAnnouncements().find(a=>a.id===id);if(!item)return;
+    const detail=document.getElementById("publicAnnouncementDetail");if(!detail)return;
+    const read=getReadAnnouncements();if(!read.includes(id)){read.push(id);localStorage.setItem(ANNOUNCEMENT_READ_KEY,JSON.stringify(read));}
+    detail.dataset.announcementId=id;detail.hidden=false;
+    detail.innerHTML='<button type="button" class="public-announcement-back" id="announcementBack">← ALL ANNOUNCEMENTS</button><span class="public-announcement-detail-category">'+escapeText(item.category||"General")+(item.pinned?" · IMPORTANT NOTICE":"")+'</span><h3>'+escapeText(item.title)+'</h3><time>'+(item.publishedAt?new Date(item.publishedAt).toLocaleString():"")+'</time><div class="public-announcement-message">'+escapeText(item.message)+'</div>';
+    renderPublicAnnouncements();document.getElementById("publicAnnouncementDetail").hidden=false;
+  }
+  document.getElementById("announcementBell")?.addEventListener("click",()=>{
+    const panel=document.getElementById("publicAnnouncementPanel"),bell=document.getElementById("announcementBell");if(!panel)return;
+    const opening=panel.hidden;panel.hidden=!opening;bell.setAttribute("aria-expanded",String(opening));if(opening){renderPublicAnnouncements();panel.scrollIntoView({behavior:"smooth",block:"nearest"});}
+  });
+  document.getElementById("closeAnnouncementPanel")?.addEventListener("click",()=>{const p=document.getElementById("publicAnnouncementPanel");if(p)p.hidden=true;document.getElementById("announcementBell")?.setAttribute("aria-expanded","false");});
+  document.getElementById("publicAnnouncementList")?.addEventListener("click",ev=>{const item=ev.target.closest("[data-public-announcement]");if(item)openPublicAnnouncement(item.dataset.publicAnnouncement);});
+  document.getElementById("publicAnnouncementDetail")?.addEventListener("click",ev=>{if(ev.target.closest("#announcementBack")){const d=document.getElementById("publicAnnouncementDetail");d.hidden=true;delete d.dataset.announcementId;}});
 
     function renderPublicEvents() {
     const host = document.getElementById("publicEventsList");
